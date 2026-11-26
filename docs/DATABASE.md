@@ -473,9 +473,17 @@
 
 ---
 
-## 4. Миграции
+## 4. Миграции и дополнительные таблицы продакшена (018–034)
 
-Каждая версия схемы — отдельный SQL-файл в `backend/migrations/`.
-Мigrations применяются последовательно при запуске или через скрипт `scripts/migrate.sh`.
+Актуальная схема управляется автоматически через `sqlx::migrate!("./migrations")` в `backend/migrations/` (34 файла до `034_auctions.sql`; локальный `026_user_stats.sql` — дублирующий файл, не используемый на проде).
 
-Пример нумерации: `001_create_users.sql`, `002_create_balances.sql` и т.д.
+Помимо базовых таблиц (раздел 2), в продакшене работают:
+- `casino_rounds` (`018`) — раунды Краша, Кейса и Колеса фортуны (`bet`, `crash_at`, `multiplier`, `payout`, `status`).
+- `bug_reports` (`024`, `026_feedback_kinds`) — обращения, баг-репорты и идеи игроков (с наградами CR).
+- `user_stats` (`026`/`028`) — агрегированные счётчики действий для проверки заданий и достижений.
+- `user_profiles` расширения (`022`, `025`, `027`, `029`, `030`) — `last_daily_at`, `referrer_id`, `ref_earned_cr`, `last_seen_at`, `hours_in_game`, `streak_days`, `last_streak_at`, `showcase_instance_id`, `premium_until`.
+- `promo_codes`, `promo_redemptions`, `app_settings` (`031`) — промокоды (CR / скидка Stars), активации и настройки канала (`promo_channel`, `promo_channel_link`).
+- `giveaways`, `giveaway_entries` (`031`) — розыгрыши призов и участники.
+- `error_logs` (`032`) — централизованный журнал ошибок (`backend`, `frontend`, `bot`) и срабатываний радара (`source = 'radar'`).
+- `auctions`, `auction_bids` (`034`) — живые аукционы с эскроу ставок и анти-снайпингом.
+

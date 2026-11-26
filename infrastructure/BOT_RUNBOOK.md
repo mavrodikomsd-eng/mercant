@@ -5,6 +5,7 @@
 | Что | Где |
 |---|---|
 | Исходники | /opt/mercant/{backend,bot,frontend} |
+| Статика Mini App (Caddy root) | /opt/mercant/frontend (копировать `frontend/dist/*` прямо сюда) |
 | Бинарники после сборки | /opt/mercant/target/release/{mercant-backend,mercant-bot} |
 | Конфиги | /opt/mercant/bot/.env (TELOXIDE_TOKEN, SERVICE_API_KEY, BOT_API_BASE_URL) и /opt/mercant/backend/.env (DATABASE_URL, TELEGRAM_BOT_TOKEN, SERVICE_API_KEY) |
 | Сервисы systemd | mercant-bot.service, mercant-backend.service, caddy |

@@ -1,235 +1,130 @@
-# API — Документация API MERCANT
+# API — Документация HTTP API MERCANT
 
-Версия: 0.1
-Язык: русский
-Статус: предложение (не утверждено владельцем)
+Версия: 1.0 (актуализировано по `backend/src/app/mod.rs`)  
+Язык: русский  
+Дата: 2026-11-26
 
 ---
 
 ## 1. Общее
 
-Backend на Axum (Rust) предоставляет HTTP API для Mini App и Telegram Bot.
-Все эндпоинты требуют авторизации через Telegram `initData` (Mini App) или токен бота (Bot).
-
-Все денежные операции выполняются на сервере. Клиент не определяет стоимость или сумму.
-
-Ответы возвращаются в JSON. Тексты ошибок — на русском языке.
-
----
-
-## 2. Аутентификация
-
-### POST /auth/initdata
-Проверка `initData` из Telegram Mini App.
-Тело: `{ init_data: string }`
-Ответ: `{ user_id, token, expires_at }`
-
-### GET /auth/me
-Получение данных текущего пользователя.
-Требует авторизацию.
+- Backend на Rust + Axum (`127.0.0.1:8080`, снаружи проксируется через Caddy `https://mercant.fun/api/...`).
+- **Mini App-запросы** передают заголовок `X-Init-Data` (подписанный Telegram `initData`).
+- **Сервисные запросы бота** передают заголовок `X-Service-Key`.
+- **Админ-эндпоинты (`/admin/*`)** дополнительно проверяют принадлежность `telegram_id` к списку `ADMIN_TELEGRAM_IDS`.
+- Все суммы, цены и шансы вычисляются только на сервере. Ошибки возвращаются в JSON на русском языке.
 
 ---
 
-## 3. Пользователи и профили
+## 2. Служебные и авторизация
 
-### GET /users/me
-Профиль текущего пользователя.
+- `GET /health` — проверка доступности (`"ok"`).
+- `POST /auth/initdata` — валидация Telegram `initData`, создание/обновление пользователя, выдача профиля и баланса.
+- `POST /presence` — пинг присутствия (накопление времени в игре).
+- `GET /auth/leaderboard` — таблица лидеров.
+- `GET /channel` — публичный `channel_id` и `channel_link` проекта.
+- `GET /players?q=...` — поиск игроков по `username` / `telegram_id`.
+- `GET /players/:username` — публичный профиль игрока, витрина и доступный для обмена инвентарь.
 
-### GET /users/{id}/profile
-Публичный профиль пользователя (с учётом настроек приватности).
-
-### PATCH /users/me
-Обновление профиля (аватар, описание, настройки приватности).
-
----
-
-## 4. Балансы
-
-### GET /balances/me
-Баланс CR, XP, REP текущего пользователя.
-
-### GET /balances/me/history
-История операций (пагинация).
-
----
-
-## 5. Инвентарь и предметы
-
-### GET /items
-Список предметов каталога (фильтр по категории, редкости, пагинация).
-
-### GET /items/{id}
-Детали предмета.
-
-### GET /inventory/me
-Инвентарь текущего пользователя (пагинация, сортировка, фильтрация, поиск).
-
-### GET /inventory/me/{instance_id}
-Детали экземпляра предмета (история владения, состояние).
+### Сервисные эндпоинты бота (`X-Service-Key`)
+- `GET /auth/balance-by-telegram`
+- `GET /auth/inventory-by-telegram`
+- `GET /auth/profile-by-telegram`
+- `POST /auth/streak-by-telegram`
+- `GET /auth/collections-by-telegram`
+- `POST /balances/credit`, `POST /balances/debit`, `POST /balances/credit-by-telegram`
+- `POST /items/instances`
+- `POST /rewards/referral`
+- `POST /premium/activate-by-telegram`
+- `POST /promos/redeem-by-telegram`, `GET /promos/active-discount-by-telegram`, `POST /promos/consume-discount`
+- `POST /giveaways/join-by-telegram`
 
 ---
 
-## 6. Коллекции
+## 3. Балансы, переводы и выписка
 
-### GET /collections
-Список коллекций с прогрессом пользователя.
-
-### GET /collections/{id}
-Состав коллекции (собранные и недостающие предметы).
+- `GET /balances/:user_id` — текущий баланс `CR`.
+- `GET /balances/transactions?limit=40` — личная история операций по `X-Init-Data` (до 100 записей).
+- `POST /balances/transfer` — перевод `CR` по `UUID`, `@username` или `telegram_id` (блокировка пары балансов по порядку UUID, `checked_sub`/`checked_add`, радар при `>= 50 000 CR`).
 
 ---
 
-## 7. Рынок
+## 4. Предметы, инвентарь и синтез
 
-### GET /marketplace
-Список активных объявлений (фильтр, сортировка, пагинация).
-
-### GET /marketplace/{listing_id}
-Детали объявления.
-
-### POST /marketplace/listings
-Создание объявления на продажу.
-Тело: `{ item_instance_id, price }`
-
-### POST /marketplace/listings/{id}/buy
-Покупка предмета по объявлению.
-Сервер проверяет средства, доступность, списывает CR, передаёт предмет.
-
-### DELETE /marketplace/listings/{id}
-Отмена своего объявления.
+- `GET /items` — каталог предметов.
+- `GET /items/:id` — предмет по ID.
+- `GET /inventory/:user_id` — экземпляры предметов игрока.
+- `POST /inventory/smelt` — переплавка 2 одинаковых предметов в 1 + бонус `CR` (`150..2500 CR`, `FOR UPDATE`).
+- `POST /inventory/craft` — синтез 3 свободных предметов одной редкости + доплата `CR` в случайный предмет следующей редкости (`150 / 400 / 1000 / 2500 CR`).
 
 ---
 
-## 8. Обмены
+## 5. NPC-магазин и скупщик
 
-### POST /trades
-Создание обмена.
-Тело: `{ partner_id, items_from_me, items_from_partner, cr_from_me, cr_from_partner }`
-
-### GET /trades
-Список обменов пользователя.
-
-### POST /trades/{id}/accept
-Принятие обмена.
-
-### POST /trades/{id}/reject
-Отклонение обмена.
-
-### POST /trades/{id}/cancel
-Отмена обмена.
+- `GET /npc/shop` — ассортимент NPC-магазина и сегодняшние курсы скупки (`18–54%` от базы, максимум `60%`).
+- `POST /npc/buy` — покупка предмета у NPC в единой транзакции.
+- `POST /npc/sell` — продажа экземпляра скупщику (`FOR UPDATE`, проверка активных обменов, `DELETE ... RETURNING id`).
 
 ---
 
-## 9. Предприятия
+## 6. Рынок, аукционы и обмены
 
-### GET /businesses/me
-Список предприятий пользователя.
-
-### POST /businesses
-Покупка или постройка предприятия.
-
-### POST /businesses/{id}/upgrade
-Улучшение предприятия.
-
-### GET /businesses/{id}
-Детали предприятия (доход, расходы, эффективность, состояние).
+- `GET /marketplace` — активные объявления рынка.
+- `POST /marketplace/listings` — выставить предмет (`5%` комиссия, `3%` с Premium).
+- `POST /marketplace/listings/:id/buy` — купить лот (запрет покупки своего лота).
+- `POST /marketplace/listings/:id/cancel` — снять свой лот.
+- `GET /auctions` — активные и недавние завершённые аукционы.
+- `POST /auctions` — выставить предмет на аукцион (`start_price >= 100`, `min_step >= 10`, `1–48 ч`, опция анонса в канал).
+- `POST /auctions/:id/bid` — ставка с заморозкой CR и возвратом перебитой ставки прошлому лидеру + анти-снайпинг `+2 мин`.
+- `POST /auctions/:id/cancel` — отмена аукциона продавцом (только если нет ставок).
+- `GET /trades`, `POST /trades`, `POST /trades/:id/accept`, `POST /trades/:id/reject`, `POST /trades/:id/cancel` — P2P-обмены предметами и CR.
 
 ---
 
-## 10. Задания
+## 7. Предприятия
 
-### GET /quests
-Список активных заданий.
-
-### GET /quests/{id}
-Детали задания.
-
-### POST /quests/{id}/claim
-Получение награды за завершённое задание.
+- `GET /businesses/:user_id` — список предприятий игрока.
+- `GET /businesses/:business_id/:user_id` — детали предприятия.
+- `POST /businesses` — покупка предприятия (лимит **4 на игрока**, цены и статы только серверные: `shop`, `warehouse`, `production`, `finance`).
+- `POST /businesses/:business_id/upgrade` — улучшение (макс. **15 ур.**, линейная формула, стоимость и бонусы только серверные).
+- `POST /businesses/:business_id/claim-income` — вывод накопленного дохода (`POST /businesses/:business_id/:user_id/claim-income`).
+- `POST /businesses/:business_id/sell` — продажа/снос предприятия (`50%` базы + `35%` вложений в апгрейды + накопленный доход).
 
 ---
 
-## 11. Достижения
+## 8. Казино (серверно-авторитетное)
 
-### GET /achievements
-Список открытых достижений с прогрессом.
-
----
-
-## 12. Уведомления
-
-### GET /notifications
-Список уведомлений пользователя.
-
-### PATCH /notifications/{id}/read
-Отметить уведомление прочитанным.
-
-### GET /settings/notifications
-Настройки категорий уведомлений.
-
-### PATCH /settings/notifications
-Обновление настроек уведомлений.
+- `POST /casino/crash/start` — старт раунда Краш (`10..5000 CR`, `HOUSE_EDGE = 10%`; `crash_at` клиенту **не** возвращается).
+- `GET /casino/crash/:id/status` — проверка полёта без раскрытия `crash_at` до момента взрыва.
+- `POST /casino/crash/:id/cashout` — кэшаут по серверному времени (`>= 1.02×`).
+- `POST /casino/case/open` — открытие кейса (`300 CR`).
+- `POST /casino/wheel/spin` — колесо фортуны (`10..5000 CR`, антиспам 2с).
 
 ---
 
-## 13. Обратная связь
+## 9. Прогресс, промокоды, розыгрыши, уведомления и профиль
 
-### POST /feedback
-Создание обращения.
-Тело: `{ category, title, description, screenshot_url }`
-
-### GET /feedback/me
-Список своих обращений.
-
-### GET /feedback/{id}
-Детали обращения (с сообщениями).
-
----
-
-## 14. Административное API
-
-Все эндпоинты требуют прав администратора.
-
-### GET /admin/users
-Список пользователей.
-
-### POST /admin/users/{id}/balance
-Изменение баланса пользователя (логируется).
-
-### GET /admin/feedback
-Список всех обращений с фильтрацией.
-
-### PATCH /admin/feedback/{id}/status
-Изменение статуса обращения.
-
-### POST /admin/feedback/{id}/response
-Ответ на обращение.
-
-### GET /admin/stats
-Статистика системы.
-
-### POST /admin/items
-Создание/редактирование предмета.
-
-### POST /admin/collections
-Создание/редактирование коллекции.
-
-### POST /admin/events
-Создание события.
+- `GET /collections`, `GET /collections/:id/items`, `POST /collections/:id/claim`
+- `GET /quests`, `GET /quests/:id`, `POST /quests/:id/claim`
+- `GET /achievements`, `GET /achievements/:id`, `POST /achievements/:id/claim`
+- `GET|POST /rewards/daily`, `GET|POST /rewards/streak`, `GET /rewards/referral`
+- `GET|POST /profile/showcase`, `GET /premium/status`
+- `POST /promos/redeem`, `GET /promos/my-discount`
+- `GET /giveaways`, `POST /giveaways/:id/join`
+- `POST /feedback/bug` — баг-репорты и предложения
+- `POST /errors/client` — репорт клиентских ошибок в `error_logs`
+- `GET /notifications/:user_id`, `POST /notifications/:id/:user_id/read`, `GET|POST /settings/notifications`
 
 ---
 
-## 15. Коды ошибок
+## 10. Админ-панель (`/admin/*`, только `ADMIN_TELEGRAM_IDS`)
 
-| Код | Значение |
-|-----|----------|
-| 400 | Неверный запрос (ошибка валидации) |
-| 401 | Не авторизован |
-| 403 | Нет доступа (недостаточно прав) |
-| 404 | Ресурс не найден |
-| 409 | Конфликт (например, попытка купить уже проданный предмет) |
-| 422 | Недостаточно средств |
-| 429 | Слишком много запросов (rate limit) |
-| 500 | Внутренняя ошибка сервера |
-
-Тексты ошибок возвращаются на русском языке, без раскрытия внутренних деталей.
+- `GET /admin/stats` — статистика (защищена от переполнения `BIGINT`)
+- `POST /admin/settings/channel` — привязка Telegram-канала
+- `GET /admin/users`, `POST /admin/users/:id/balance`, `POST /admin/users/:id/give-item`, `POST /admin/users/:id/ban`
+- `GET|POST /admin/promos`, `POST /admin/promos/:id/toggle`, `POST /admin/promos/:id/publish`
+- `GET|POST /admin/giveaways`, `POST /admin/giveaways/:id/{finish,cancel,publish}`
+- `GET /admin/bug-reports`, `POST /admin/feedback/{reward,reject}`
+- `POST /admin/broadcast` — рассылка игрокам от имени бота
+- `GET /admin/logs`, `POST /admin/logs/clear` — просмотр `error_logs` (включая `source='radar'`)
+- `POST /admin/businesses/calculate-income` — ручной расчёт дохода предприятий (`admin` или `X-Service-Key`)
