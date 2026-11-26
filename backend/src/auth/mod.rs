@@ -783,6 +783,7 @@ pub async fn leaderboard_handler(
          FROM balances b \
          JOIN users u ON b.user_id = u.id \
          JOIN user_profiles p ON p.user_id = b.user_id \
+         WHERE u.is_bot = false AND u.is_banned = false \
          ORDER BY b.cr DESC LIMIT 10",
     )
     .bind(crate::services::profile::XP_PER_LEVEL)

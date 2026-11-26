@@ -191,6 +191,7 @@ pub async fn list_users_handler(
              FROM users u \
              LEFT JOIN balances b ON b.user_id = u.id \
              LEFT JOIN user_profiles p ON p.user_id = u.id \
+             WHERE u.is_bot = false \
              ORDER BY u.created_at DESC LIMIT 30",
         )
         .bind(crate::services::profile::XP_PER_LEVEL)
@@ -224,7 +225,7 @@ pub async fn list_users_handler(
              FROM users u \
              LEFT JOIN balances b ON b.user_id = u.id \
              LEFT JOIN user_profiles p ON p.user_id = u.id \
-             WHERE u.username ILIKE $2 OR u.first_name ILIKE $2 \
+             WHERE u.is_bot = false AND (u.username ILIKE $2 OR u.first_name ILIKE $2) \
              ORDER BY u.created_at DESC LIMIT 30",
         )
         .bind(crate::services::profile::XP_PER_LEVEL)
