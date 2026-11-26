@@ -47,6 +47,9 @@ const MENU: { label: string; path: string; icon: (p: IconProps) => JSX.Element }
   { label: 'История операций', path: '/transactions', icon: IconCoins },
   { label: 'Обмены', path: '/trades', icon: IconSwap },
   { label: 'Предприятия', path: '/businesses', icon: IconFactory },
+  { label: 'Кейсы', path: '/cases', icon: IconSparkle },
+  { label: 'Контракты', path: '/contracts', icon: IconTarget },
+  { label: 'Кланы', path: '/clans', icon: IconCrown },
   { label: 'Мини-игры', path: '/games', icon: IconDice },
   { label: 'Каталог предметов', path: '/catalog', icon: IconStore },
   { label: 'Казино', path: '/casino', icon: IconDice },
@@ -65,7 +68,7 @@ export default function Profile() {
   const [board, setBoard] = createSignal<LeaderboardEntryResponse[] | null>(null);
   const [name, setName] = createSignal('');
   const [refStats, setRefStats] = createSignal<ReferralStats | null>(null);
-  const [showcase, setShowcaseItem] = createSignal<{ name: string; rarity: string } | null>(null);
+  const [showcaseItems, setShowcaseItems] = createSignal<{ name: string; rarity: string }[]>([]);
   const [pickerOpen, setPickerOpen] = createSignal(false);
   const [inv, setInv] = createSignal<InventoryItem[] | null>(null);
   const [busyShowcase, setBusyShowcase] = createSignal(false);
@@ -97,7 +100,9 @@ export default function Profile() {
     getLeaderboard()
       .then(setBoard)
       .catch(() => setBoard([]));
-    getOwnShowcase().then((r) => setShowcaseItem(r.showcase)).catch(() => {});
+    getOwnShowcase()
+      .then((r) => setShowcaseItems(r.showcase_items ?? (r.showcase ? [r.showcase] : [])))
+      .catch(() => {});
     getChannelInfo().then(setChannel).catch(() => {});
   });
 
@@ -111,11 +116,11 @@ export default function Profile() {
     if (busyShowcase()) return;
     setBusyShowcase(true);
     try {
-      await setShowcase(instanceId);
+      await setShowcase(instanceId, 'add');
       const r = await getOwnShowcase();
-      setShowcaseItem(r.showcase);
+      setShowcaseItems(r.showcase_items ?? (r.showcase ? [r.showcase] : []));
       setPickerOpen(false);
-      toast('Предмет выставлен на витрину', 'ok');
+      toast('Предмет добавлен на витрину', 'ok');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Не получилось выставить', 'err');
     }
@@ -127,7 +132,7 @@ export default function Profile() {
     setBusyShowcase(true);
     try {
       await setShowcase(null);
-      setShowcaseItem(null);
+      setShowcaseItems([]);
       toast('Витрина очищена');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Не получилось убрать', 'err');
@@ -181,35 +186,41 @@ export default function Profile() {
         </div>
       </Card>
 
-      {/* Витрина */}
+      {/* Витрина (до 3 предметов) */}
       <div class="sec">
-        <h2>Витрина</h2>
+        <h2>Витрина ({showcaseItems().length}/3)</h2>
       </div>
       <Card hero class="card-tight">
         <Show
-          when={showcase()}
+          when={showcaseItems().length > 0}
           fallback={
             <div class="flex between g10">
               <div class="small muted" style={{ 'line-height': 1.45 }}>
-                Выставь предмет, которым гордишься — его увидят все в топе коллекционеров.
+                Выставь до 3 предметов, которыми гордишься — их увидят все в топе коллекционеров.
               </div>
               <Button variant="soft" size="sm" onClick={openPicker}>Поставить</Button>
             </div>
           }
         >
-          <div class="flex between g10">
-            <div class="flex g10" style={{ 'min-width': 0 }}>
-              <span class="tile-icon" style={{ width: '48px', height: '48px', flex: 'none' }}>
-                <ItemGlyph name={showcase()!.name} size={28} />
-              </span>
-              <div style={{ 'min-width': 0 }}>
-                <div class="ellip" style={{ 'font-weight': 700, 'font-size': '13.5px' }}>{showcase()!.name}</div>
-                <div class="small dim">{rarityLabel(showcase()!.rarity)}</div>
-              </div>
-            </div>
-            <div class="flex g6" style={{ flex: 'none' }}>
-              <Button variant="soft" size="sm" onClick={openPicker}>Сменить</Button>
-              <Button variant="soft" size="sm" disabled={busyShowcase()} onClick={clearShowcase}>Убрать</Button>
+          <div style={{ display: 'grid', gap: '8px' }}>
+            <For each={showcaseItems()}>
+              {(it) => (
+                <div class="flex g10" style={{ 'min-width': 0 }}>
+                  <span class="tile-icon" style={{ width: '44px', height: '44px', flex: 'none' }}>
+                    <ItemGlyph name={it.name} size={26} />
+                  </span>
+                  <div class="grow" style={{ 'min-width': 0 }}>
+                    <div class="ellip" style={{ 'font-weight': 700, 'font-size': '13.5px' }}>{it.name}</div>
+                    <div class="small dim">{rarityLabel(it.rarity)}</div>
+                  </div>
+                </div>
+              )}
+            </For>
+            <div class="flex g6 mt4">
+              <Show when={showcaseItems().length < 3}>
+                <Button variant="soft" size="sm" class="grow" onClick={openPicker}>+ Добавить</Button>
+              </Show>
+              <Button variant="soft" size="sm" class="grow" disabled={busyShowcase()} onClick={clearShowcase}>Очистить</Button>
             </div>
           </div>
         </Show>

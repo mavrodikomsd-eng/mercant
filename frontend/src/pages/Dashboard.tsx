@@ -30,6 +30,7 @@ import {
   IconBell,
   IconBox,
   IconCoins,
+  IconCrown,
   IconDice,
   IconFactory,
   IconGem,
@@ -324,6 +325,9 @@ export default function Dashboard() {
         <button class="chip" onClick={() => go('/events')}><IconSparkle size={14} /> Розыгрыши</button>
         <button class="chip" onClick={() => go('/npc-shop')}><IconBag size={14} /> NPC-магазин</button>
         <button class="chip" onClick={() => go('/npc-sell')}><IconCoins size={14} /> Скупщик</button>
+        <button class="chip" onClick={() => go('/cases')}><IconBox size={14} /> Кейсы</button>
+        <button class="chip" onClick={() => go('/contracts')}><IconTarget size={14} /> Контракты</button>
+        <button class="chip" onClick={() => go('/clans')}><IconCrown size={14} /> Кланы</button>
         <button class="chip" onClick={() => go('/games')}><IconDice size={14} /> Мини-игры</button>
         <button class="chip" onClick={() => go('/catalog')}><IconBox size={14} /> Каталог</button>
         <button class="chip" onClick={() => go('/casino')}><IconDice size={14} /> Казино</button>

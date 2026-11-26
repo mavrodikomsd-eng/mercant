@@ -140,7 +140,7 @@ pub async fn create_trade(state: &AppState, req: CreateTradeRequest) -> Result<T
     // Проверяем, что предметы принадлежат соответствующим пользователям и не в обмене/на рынке
     for instance_id in &req.item_instance_ids_from_initiator {
         let owner: Option<(Uuid,)> = sqlx::query_as(
-            "SELECT owner_id FROM item_instances WHERE id = $1 AND is_listed = false AND listing_id IS NULL FOR UPDATE",
+            "SELECT owner_id FROM item_instances WHERE id = $1 AND is_listed = false AND is_locked = false AND listing_id IS NULL FOR UPDATE",
         )
         .bind(instance_id)
         .fetch_optional(&mut *tx)
@@ -170,7 +170,7 @@ pub async fn create_trade(state: &AppState, req: CreateTradeRequest) -> Result<T
 
     for instance_id in &req.item_instance_ids_from_partner {
         let owner: Option<(Uuid,)> = sqlx::query_as(
-            "SELECT owner_id FROM item_instances WHERE id = $1 AND is_listed = false AND listing_id IS NULL FOR UPDATE",
+            "SELECT owner_id FROM item_instances WHERE id = $1 AND is_listed = false AND is_locked = false AND listing_id IS NULL FOR UPDATE",
         )
         .bind(instance_id)
         .fetch_optional(&mut *tx)

@@ -21,6 +21,7 @@ pub struct Item {
     pub is_tradable: bool,
     pub is_sellable_to_npc: bool,
     pub is_active: bool,
+    pub available_until: Option<chrono::DateTime<chrono::Utc>>,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
 }
@@ -51,6 +52,7 @@ pub struct ItemInstance {
     pub acquired_from: String,
     pub price_paid: Option<i64>,
     pub is_listed: bool,
+    pub is_locked: bool,
     pub listing_id: Option<Uuid>,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
@@ -120,7 +122,7 @@ pub async fn get_inventory(
     offset: i64,
 ) -> Result<Vec<ItemInstanceWithDetails>, AppError> {
     let rows = sqlx::query_as::<_, ItemInstanceWithDetails>(
-        "SELECT ii.id, ii.item_id, ii.owner_id, ii.condition, ii.acquired_at, ii.acquired_from, ii.price_paid, ii.is_listed, ii.listing_id, ii.created_at, ii.updated_at, i.name as item_name, i.description as item_description, i.rarity as item_rarity, i.base_price as item_base_price, i.image_url as item_image_url, i.collection_id as item_collection_id, i.origin as item_origin, i.attributes as item_attributes, i.is_tradable as item_is_tradable, i.is_sellable_to_npc as item_is_sellable_to_npc, i.is_active as item_is_active, i.created_at as item_created_at, i.updated_at as item_updated_at FROM item_instances ii JOIN items i ON ii.item_id = i.id WHERE ii.owner_id = $1 ORDER BY ii.acquired_at DESC LIMIT $2 OFFSET $3",
+        "SELECT ii.id, ii.item_id, ii.owner_id, ii.condition, ii.acquired_at, ii.acquired_from, ii.price_paid, ii.is_listed, ii.is_locked, ii.listing_id, ii.created_at, ii.updated_at, i.name as item_name, i.description as item_description, i.rarity as item_rarity, i.base_price as item_base_price, i.image_url as item_image_url, i.collection_id as item_collection_id, i.origin as item_origin, i.attributes as item_attributes, i.is_tradable as item_is_tradable, i.is_sellable_to_npc as item_is_sellable_to_npc, i.is_active as item_is_active, i.created_at as item_created_at, i.updated_at as item_updated_at FROM item_instances ii JOIN items i ON ii.item_id = i.id WHERE ii.owner_id = $1 ORDER BY ii.acquired_at DESC LIMIT $2 OFFSET $3",
     )
     .bind(owner_id)
     .bind(limit)
@@ -143,6 +145,7 @@ pub struct ItemInstanceWithDetails {
     pub acquired_from: String,
     pub price_paid: Option<i64>,
     pub is_listed: bool,
+    pub is_locked: bool,
     pub listing_id: Option<Uuid>,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
@@ -209,6 +212,7 @@ pub async fn create_item_instance(
         acquired_from: acquired_from.to_string(),
         price_paid,
         is_listed: false,
+        is_locked: false,
         listing_id: None,
         created_at: chrono::Utc::now(),
         updated_at: chrono::Utc::now(),
@@ -518,8 +522,8 @@ pub async fn craft_upgrade_handler(
 
     let mut tx = state.db.begin().await.map_err(AppError::Database)?;
 
-    let rows: Vec<(Uuid, String, bool, Option<Uuid>)> = sqlx::query_as(
-        "SELECT ii.id, i.rarity, ii.is_listed, ii.listing_id \
+    let rows: Vec<(Uuid, String, bool, Option<Uuid>, bool)> = sqlx::query_as(
+        "SELECT ii.id, i.rarity, ii.is_listed, ii.listing_id, ii.is_locked \
          FROM item_instances ii JOIN items i ON i.id = ii.item_id \
          WHERE ii.owner_id = $1 AND ii.id = ANY($2) \
          ORDER BY ii.id \
@@ -545,6 +549,11 @@ pub async fn craft_upgrade_handler(
     if rows.iter().any(|r| r.2 || r.3.is_some()) {
         return Err(AppError::BadRequest(
             "выставленные на рынок или аукцион предметы нельзя использовать в синтезе".to_string(),
+        ));
+    }
+    if rows.iter().any(|r| r.4) {
+        return Err(AppError::BadRequest(
+            "один из предметов защищён замком — сними замок в инвентаре".to_string(),
         ));
     }
 
@@ -593,7 +602,7 @@ pub async fn craft_upgrade_handler(
 
     // Выбираем случайный активный предмет следующей редкости
     let next_item: Option<(Uuid, String, String)> = sqlx::query_as(
-        "SELECT id, name, rarity FROM items WHERE is_active = true AND rarity = $1 ORDER BY random() LIMIT 1",
+        "SELECT id, name, rarity FROM items WHERE is_active = true AND (available_until IS NULL OR available_until > now()) AND rarity = $1 ORDER BY random() LIMIT 1",
     )
     .bind(target_rarity)
     .fetch_optional(&mut *tx)
@@ -637,5 +646,38 @@ pub async fn craft_upgrade_handler(
         rarity: new_rarity,
         cost_cr: craft_cost,
         balance_after: bal.cr,
+    }))
+}
+
+#[derive(Debug, Serialize)]
+pub struct ToggleLockResult {
+    pub instance_id: Uuid,
+    pub is_locked: bool,
+}
+
+/// POST /inventory/:id/lock — поставить или снять замок с предмета в инвентаре.
+pub async fn toggle_lock_handler(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+    Path(instance_id): Path<Uuid>,
+) -> Result<axum::Json<ToggleLockResult>, AppError> {
+    let user_id = crate::auth::user_from_header(&state, &headers).await?;
+    let updated: Option<(bool,)> = sqlx::query_as(
+        "UPDATE item_instances SET is_locked = NOT is_locked, updated_at = now() \
+         WHERE id = $1 AND owner_id = $2 RETURNING is_locked",
+    )
+    .bind(instance_id)
+    .bind(user_id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(AppError::Database)?;
+
+    let (is_locked,) = updated.ok_or_else(|| {
+        AppError::NotFound("предмет не найден в твоём инвентаре".to_string())
+    })?;
+
+    Ok(axum::Json(ToggleLockResult {
+        instance_id,
+        is_locked,
     }))
 }

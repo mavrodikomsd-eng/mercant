@@ -102,9 +102,9 @@ pub async fn daily_claim_handler(
         .map_err(AppError::Database)?;
     let rarity = rarity_from_roll(roll * 100.0);
 
-    // Случайный предмет выбранной редкости
+    // Случайный предмет выбранной редкости (исключая просроченные лимитированные)
     let item: Option<(Uuid, String, String)> = sqlx::query_as(
-        "SELECT id, name, rarity FROM items WHERE is_active = true AND rarity = $1 ORDER BY random() LIMIT 1",
+        "SELECT id, name, rarity FROM items WHERE is_active = true AND (available_until IS NULL OR available_until > now()) AND rarity = $1 ORDER BY random() LIMIT 1",
     )
     .bind(rarity)
     .fetch_optional(&mut *tx)

@@ -130,6 +130,20 @@ export default function Catalog() {
                             <IconCheck size={10} /> ×{cnt()}
                           </span>
                         </Show>
+                        <Show when={it.available_until}>
+                          <span
+                            class="chip-tag"
+                            style={{
+                              position: 'absolute',
+                              top: '6px',
+                              left: '6px',
+                              'font-size': '10px',
+                              '--rc': 'var(--gold)',
+                            }}
+                          >
+                            Лимит
+                          </span>
+                        </Show>
                       </div>
                       <div class="tile-name">{it.name}</div>
                       <div class="tile-meta">

@@ -13,6 +13,7 @@ use axum::{
 
 use crate::services::achievements;
 use crate::services::auctions;
+use crate::services::features;
 use crate::services::notifications;
 use crate::services::npcs;
 use crate::services::referrals;
@@ -71,6 +72,7 @@ pub fn routes() -> Router<AppState> {
         .route("/items/:id", get(items::get_item_handler))
         // Инвентарь пользователя
         .route("/inventory/:user_id", get(items::get_inventory_handler))
+        .route("/inventory/:instance_id/lock", post(items::toggle_lock_handler))
         // Создание экземпляра предмета (для системы/наград)
         .route(
             "/items/instances",
@@ -193,6 +195,17 @@ pub fn routes() -> Router<AppState> {
         .route("/auctions", get(auctions::list_auctions_handler).post(auctions::create_auction_handler))
         .route("/auctions/:id/bid", post(auctions::place_bid_handler))
         .route("/auctions/:id/cancel", post(auctions::cancel_auction_handler))
+        // Кейсы с ключами, контракты NPC и кланы
+        .route("/cases", get(features::get_cases_handler))
+        .route("/cases/buy-key", post(features::buy_key_handler))
+        .route("/cases/:code/open", post(features::open_case_handler))
+        .route("/contracts", get(features::list_contracts_handler))
+        .route("/contracts/:id/fulfill", post(features::fulfill_contract_handler))
+        .route("/clans", get(features::list_clans_handler).post(features::create_clan_handler))
+        .route("/clans/:id/join", post(features::join_clan_handler))
+        .route("/clans/leave", post(features::leave_clan_handler))
+        .route("/clans/donate", post(features::donate_clan_handler))
+        .route("/clans/upgrade", post(features::upgrade_clan_handler))
         .route("/rewards/referral", post(referrals::claim_referral_handler).get(referrals::referral_stats_handler))
         // Предприятия
         .route(

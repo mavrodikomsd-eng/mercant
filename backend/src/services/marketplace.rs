@@ -65,7 +65,7 @@ pub async fn create_listing(
 
     // Блокируем экземпляр и проверяем владельца
     let instance: Option<(Uuid,)> = sqlx::query_as(
-        "SELECT id FROM item_instances WHERE id = $1 AND owner_id = $2 AND is_listed = false AND listing_id IS NULL FOR UPDATE",
+        "SELECT id FROM item_instances WHERE id = $1 AND owner_id = $2 AND is_listed = false AND is_locked = false AND listing_id IS NULL FOR UPDATE",
     )
     .bind(req.item_instance_id)
     .bind(req.seller_id)

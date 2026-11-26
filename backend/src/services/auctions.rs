@@ -114,7 +114,7 @@ pub async fn create_auction_handler(
     let item: Option<(String, String)> = sqlx::query_as(
         "SELECT i.name, i.rarity \
          FROM item_instances ii JOIN items i ON i.id = ii.item_id \
-         WHERE ii.id = $1 AND ii.owner_id = $2 AND ii.is_listed = false AND ii.listing_id IS NULL \
+         WHERE ii.id = $1 AND ii.owner_id = $2 AND ii.is_listed = false AND ii.is_locked = false AND ii.listing_id IS NULL \
          FOR UPDATE OF ii",
     )
     .bind(req.item_instance_id)

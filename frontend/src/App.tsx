@@ -27,6 +27,9 @@ import Player from './pages/Player';
 import Transactions from './pages/Transactions';
 import Catalog from './pages/Catalog';
 import Games from './pages/Games';
+import Cases from './pages/Cases';
+import Contracts from './pages/Contracts';
+import Clans from './pages/Clans';
 import Admin from './pages/Admin';
 
 const TITLES: Record<string, { title: string; back?: boolean }> = {
@@ -47,6 +50,9 @@ const TITLES: Record<string, { title: string; back?: boolean }> = {
   '/premium': { title: 'Premium', back: true },
   '/casino': { title: 'Казино', back: true },
   '/games': { title: 'Мини-игры', back: true },
+  '/cases': { title: 'Кейсы', back: true },
+  '/contracts': { title: 'Контракты', back: true },
+  '/clans': { title: 'Кланы', back: true },
   '/catalog': { title: 'Каталог предметов', back: true },
   '/transactions': { title: 'История операций', back: true },
   '/admin': { title: 'Админ-панель', back: true },
@@ -75,6 +81,9 @@ function Screen(props: { path: string }) {
       <Match when={props.path === '/premium'}><Premium /></Match>
       <Match when={props.path === '/casino'}><Casino /></Match>
       <Match when={props.path === '/games'}><Games /></Match>
+      <Match when={props.path === '/cases'}><Cases /></Match>
+      <Match when={props.path === '/contracts'}><Contracts /></Match>
+      <Match when={props.path === '/clans'}><Clans /></Match>
       <Match when={props.path === '/catalog'}><Catalog /></Match>
       <Match when={props.path === '/transactions'}><Transactions /></Match>
       <Match when={props.path === '/admin'}><Admin /></Match>

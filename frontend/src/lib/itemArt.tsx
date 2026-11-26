@@ -1097,6 +1097,10 @@ const BY_NAME: [RegExp, ArtComp][] = [
   [/фву|фильтровентиляц/, FVUArt],
   [/бункер|пульт.*бункер/, BunkerPanelArt],
   [/герметичн.*дверь|бд-4/, BlastDoorArt],
+  [/ушанка|кокард/, HelmetArt],
+  [/фонарь|сигнал-78/, SirenArt],
+  [/термокостюм|арктика-м/, HazmatSuitArt],
+  [/сейф-тайник|полярн/, BunkerPanelArt],
 ];
 
 export function itemArt(name: string): ArtComp | undefined {

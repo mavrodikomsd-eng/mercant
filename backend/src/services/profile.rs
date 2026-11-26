@@ -43,6 +43,7 @@ pub struct PlayerProfile {
     pub hours_in_game: f64,
     pub member_since: String,
     pub showcase: Option<ShowcaseItem>,
+    pub showcase_items: Vec<ShowcaseItem>,
     pub inventory: Vec<PlayerInventoryItem>,
 }
 
@@ -127,22 +128,63 @@ pub async fn search_players_handler(
     ))
 }
 
-/// Запрос на установку витрины (instance_id = null — убрать предмет с витрины).
+/// Запрос на установку витрины (до 3 предметов: action = add | remove | set).
 #[derive(Debug, serde::Deserialize)]
 pub struct ShowcaseSetRequest {
     pub instance_id: Option<String>,
+    #[serde(default)]
+    pub action: Option<String>,
 }
 
-/// POST /profile/showcase — поставить/убрать предмет на витрину (личность из X-Init-Data).
+async fn load_showcase_items(state: &AppState, user_id: Uuid) -> Result<Vec<ShowcaseItem>, AppError> {
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT i.name, i.rarity \
+         FROM user_profiles p \
+         CROSS JOIN LATERAL unnest(p.showcase_ids) WITH ORDINALITY AS u(inst_id, ord) \
+         JOIN item_instances ii ON ii.id = u.inst_id AND ii.owner_id = p.user_id \
+         JOIN items i ON i.id = ii.item_id \
+         WHERE p.user_id = $1 \
+         ORDER BY u.ord",
+    )
+    .bind(user_id)
+    .fetch_all(&state.db)
+    .await
+    .map_err(AppError::Database)?;
+
+    Ok(rows
+        .into_iter()
+        .map(|(name, rarity)| ShowcaseItem { name, rarity })
+        .collect())
+}
+
+/// POST /profile/showcase — поставить/добавить/убрать предмет на витрину (до 3 слотов).
 pub async fn showcase_set_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
     Json(req): Json<ShowcaseSetRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = auth::user_from_header(&state, &headers).await?;
+    let action = req.action.as_deref().unwrap_or("set");
 
-    match &req.instance_id {
-        Some(id) => {
+    let mut current: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT COALESCE(showcase_ids, '{}'::uuid[]) FROM user_profiles WHERE user_id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(AppError::Database)?
+    .unwrap_or_default();
+
+    match (&req.instance_id, action) {
+        (None, _) => {
+            current.clear();
+        }
+        (Some(id), "remove") => {
+            let instance_id = Uuid::parse_str(id)
+                .map_err(|_| AppError::BadRequest("неверный id предмета".to_string()))?;
+            current.retain(|x| *x != instance_id);
+        }
+        (Some(id), act) => {
             let instance_id = Uuid::parse_str(id)
                 .map_err(|_| AppError::BadRequest("неверный id предмета".to_string()))?;
             let owned: Option<(Uuid,)> =
@@ -157,23 +199,30 @@ pub async fn showcase_set_handler(
                     "этот предмет тебе не принадлежит".to_string(),
                 ));
             }
-            sqlx::query("UPDATE user_profiles SET showcase_instance_id = $2 WHERE user_id = $1")
-                .bind(user_id)
-                .bind(instance_id)
-                .execute(&state.db)
-                .await
-                .map_err(AppError::Database)?;
-            Ok(Json(serde_json::json!({ "ok": true, "instance_id": id })))
-        }
-        None => {
-            sqlx::query("UPDATE user_profiles SET showcase_instance_id = NULL WHERE user_id = $1")
-                .bind(user_id)
-                .execute(&state.db)
-                .await
-                .map_err(AppError::Database)?;
-            Ok(Json(serde_json::json!({ "ok": true, "instance_id": null })))
+            if act == "add" {
+                current.retain(|x| *x != instance_id);
+                if current.len() >= 3 {
+                    return Err(AppError::BadRequest(
+                        "на витрине максимум 3 предмета — сначала убери один".to_string(),
+                    ));
+                }
+                current.push(instance_id);
+            } else {
+                current = vec![instance_id];
+            }
         }
     }
+
+    let first = current.first().copied();
+    sqlx::query("UPDATE user_profiles SET showcase_ids = $2, showcase_instance_id = $3 WHERE user_id = $1")
+        .bind(user_id)
+        .bind(&current)
+        .bind(first)
+        .execute(&state.db)
+        .await
+        .map_err(AppError::Database)?;
+
+    Ok(Json(serde_json::json!({ "ok": true, "showcase_ids": current })))
 }
 
 /// GET /players/:username — публичный профиль игрока (виден из топа и поиска).
@@ -243,6 +292,15 @@ pub async fn player_profile_handler(
         })
         .collect();
 
+    let showcase_items = load_showcase_items(&state, user_id).await?;
+    let first_showcase = showcase_items.first().map(|s| ShowcaseItem {
+        name: s.name.clone(),
+        rarity: s.rarity.clone(),
+    }).or_else(|| match (s_name, s_rarity) {
+        (Some(n), Some(r)) => Some(ShowcaseItem { name: n, rarity: r }),
+        _ => None,
+    });
+
     Ok(Json(PlayerProfile {
         user_id,
         is_premium,
@@ -254,10 +312,8 @@ pub async fn player_profile_handler(
         cr,
         hours_in_game: total_seconds as f64 / 3600.0,
         member_since: created_at.to_rfc3339(),
-        showcase: match (s_name, s_rarity) {
-            (Some(n), Some(r)) => Some(ShowcaseItem { name: n, rarity: r }),
-            _ => None,
-        },
+        showcase: first_showcase,
+        showcase_items,
         inventory,
     }))
 }
@@ -266,6 +322,7 @@ pub async fn player_profile_handler(
 #[derive(Debug, Serialize)]
 pub struct OwnShowcase {
     pub showcase: Option<ShowcaseItem>,
+    pub showcase_items: Vec<ShowcaseItem>,
 }
 
 /// GET /profile/showcase — своя витрина (личность из X-Init-Data).
@@ -274,19 +331,14 @@ pub async fn showcase_get_handler(
     headers: HeaderMap,
 ) -> Result<Json<OwnShowcase>, AppError> {
     let user_id = auth::user_from_header(&state, &headers).await?;
-    let row: Option<(String, String)> = sqlx::query_as(
-        "SELECT i.name, i.rarity \
-         FROM user_profiles p \
-         JOIN item_instances ii ON ii.id = p.showcase_instance_id \
-         JOIN items i ON i.id = ii.item_id \
-         WHERE p.user_id = $1",
-    )
-    .bind(user_id)
-    .fetch_optional(&state.db)
-    .await
-    .map_err(AppError::Database)?;
+    let showcase_items = load_showcase_items(&state, user_id).await?;
+    let showcase = showcase_items.first().map(|s| ShowcaseItem {
+        name: s.name.clone(),
+        rarity: s.rarity.clone(),
+    });
 
     Ok(Json(OwnShowcase {
-        showcase: row.map(|(name, rarity)| ShowcaseItem { name, rarity }),
+        showcase,
+        showcase_items,
     }))
 }

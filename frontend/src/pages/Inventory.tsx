@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { Button, Card, EmptyState, ErrorState, ItemGlyph, ItemTile, Sheet } from '../components';
-import { cancelListing, craftItems, createAuction, createListing, getInventory, sellToNpc, smeltDuplicates, type InventoryItem } from '../lib/api';
+import { cancelListing, craftItems, createAuction, createListing, getInventory, sellToNpc, smeltDuplicates, toggleItemLock, type InventoryItem } from '../lib/api';
 import { useUserStore } from '../stores/user';
 import { useWallet } from '../stores/wallet';
 import { toast } from '../stores/toast';
@@ -59,7 +59,7 @@ export default function Inventory() {
   const duplicates = createMemo(() => {
     const groups = new Map<string, InventoryItem[]>();
     for (const it of items() ?? []) {
-      if (it.is_listed) continue;
+      if (it.is_listed || it.is_locked) continue;
       const arr = groups.get(it.item_name) ?? [];
       arr.push(it);
       groups.set(it.item_name, arr);
@@ -72,7 +72,7 @@ export default function Inventory() {
   const craftGroups = createMemo(() => {
     const groups = new Map<string, InventoryItem[]>();
     for (const it of items() ?? []) {
-      if (it.is_listed || !CRAFT_RECIPE[it.item_rarity]) continue;
+      if (it.is_listed || it.is_locked || !CRAFT_RECIPE[it.item_rarity]) continue;
       const arr = groups.get(it.item_rarity) ?? [];
       arr.push(it);
       groups.set(it.item_rarity, arr);
@@ -194,6 +194,21 @@ export default function Inventory() {
     setBusy(false);
   };
 
+  const toggleLock = async () => {
+    const v = selected();
+    if (!v || busy()) return;
+    setBusy(true);
+    try {
+      const r = await toggleItemLock(v.id);
+      toast(r.is_locked ? 'Замок поставлен — предмет защищён' : 'Замок снят');
+      setSelected({ ...v, is_locked: r.is_locked });
+      load();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Не удалось изменить замок', 'err');
+    }
+    setBusy(false);
+  };
+
   const unlist = async () => {
     const v = selected();
     if (!v?.listing_id) return;
@@ -286,7 +301,7 @@ export default function Inventory() {
                   <ItemTile
                     name={v.item_name}
                     rarity={v.item_rarity}
-                    note={v.is_listed ? 'На рынке' : conditionLabel(v.condition)}
+                    note={v.is_listed ? 'На рынке' : v.is_locked ? '🔒 Замок' : conditionLabel(v.condition)}
                     onClick={() => openItem(v)}
                   />
                 )}
@@ -377,6 +392,7 @@ export default function Inventory() {
                 setAucHours(6);
               }}
               onUnlist={unlist}
+              onToggleLock={toggleLock}
             />
           )}
         </Show>
@@ -490,6 +506,7 @@ function ItemDetail(props: {
   onList: () => void;
   onAuction: () => void;
   onUnlist: () => void;
+  onToggleLock: () => void;
 }) {
   const sellPrice = () => Math.max(1, Math.round(props.item.item_base_price * 0.3));
   return (
@@ -515,6 +532,11 @@ function ItemDetail(props: {
             На рынке
           </span>
         </Show>
+        <Show when={props.item.is_locked}>
+          <span class="chip-tag" style={{ '--rc': 'var(--green)' }}>
+            🔒 Защищён
+          </span>
+        </Show>
       </div>
       <div class="row">
         <span class="small dim grow">Базовая цена</span>
@@ -535,16 +557,19 @@ function ItemDetail(props: {
         }
       >
         <div class="flex g8 mt16">
-          <Button variant="success" class="grow" icon={<IconCoins size={16} />} disabled={props.busy} onClick={props.onSell}>
+          <Button variant="success" class="grow" icon={<IconCoins size={16} />} disabled={props.busy || !!props.item.is_locked} onClick={props.onSell}>
             Скупщику (~{fmt(sellPrice())} CR)
           </Button>
-          <Button variant="soft" class="grow" icon={<IconTag size={16} />} disabled={props.busy} onClick={props.onList}>
+          <Button variant="soft" class="grow" icon={<IconTag size={16} />} disabled={props.busy || !!props.item.is_locked} onClick={props.onList}>
             На рынок
           </Button>
-          <Button variant="soft" class="grow" icon={<IconSparkle size={16} />} disabled={props.busy} onClick={props.onAuction}>
+          <Button variant="soft" class="grow" icon={<IconSparkle size={16} />} disabled={props.busy || !!props.item.is_locked} onClick={props.onAuction}>
             Аукцион
           </Button>
         </div>
+        <Button variant="soft" block class="mt8" disabled={props.busy} onClick={props.onToggleLock}>
+          {props.item.is_locked ? '🔓 Снять замок' : '🔒 Защитить от продажи и крафта'}
+        </Button>
       </Show>
     </div>
   );

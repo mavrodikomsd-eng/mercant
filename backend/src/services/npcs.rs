@@ -178,7 +178,7 @@ pub async fn sell_to_npc(
     let instance: Option<(Uuid, String, i64, bool)> = sqlx::query_as(
         "SELECT ii.item_id, i.name, i.base_price, i.is_sellable_to_npc \
          FROM item_instances ii JOIN items i ON ii.item_id = i.id \
-         WHERE ii.id = $1 AND ii.owner_id = $2 AND ii.is_listed = false AND ii.listing_id IS NULL \
+         WHERE ii.id = $1 AND ii.owner_id = $2 AND ii.is_listed = false AND ii.is_locked = false AND ii.listing_id IS NULL \
          FOR UPDATE OF ii",
     )
     .bind(instance_id)

@@ -176,6 +176,7 @@ export interface Item {
   is_tradable: boolean;
   is_sellable_to_npc: boolean;
   is_active: boolean;
+  available_until?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -199,6 +200,7 @@ export interface InventoryItem {
   acquired_from: string;
   price_paid: number | null;
   is_listed: boolean;
+  is_locked?: boolean;
   listing_id: string | null;
   created_at: string;
   updated_at: string;
@@ -851,6 +853,7 @@ export interface PlayerProfile {
   hours_in_game: number;
   member_since: string;
   showcase: { name: string; rarity: string } | null;
+  showcase_items?: { name: string; rarity: string }[];
   inventory: PlayerInventoryItem[];
 }
 
@@ -873,14 +876,25 @@ export async function getPlayer(username: string): Promise<PlayerProfile> {
   return get<PlayerProfile>(`/players/${encodeURIComponent(username)}`);
 }
 
-/** Своя витрина. */
-export async function getOwnShowcase(): Promise<{ showcase: { name: string; rarity: string } | null }> {
-  return get<{ showcase: { name: string; rarity: string } | null }>('/profile/showcase', initDataHeader());
+/** Своя витрина (до 3 предметов). */
+export async function getOwnShowcase(): Promise<{
+  showcase: { name: string; rarity: string } | null;
+  showcase_items?: { name: string; rarity: string }[];
+}> {
+  return get('/profile/showcase', initDataHeader());
 }
 
-/** Поставить/убрать предмет на витрину (null — убрать). */
-export async function setShowcase(instanceId: string | null): Promise<void> {
-  return post<void>('/profile/showcase', { instance_id: instanceId }, initDataHeader());
+/** Поставить/добавить/убрать предмет на витрину. */
+export async function setShowcase(
+  instanceId: string | null,
+  action: 'set' | 'add' | 'remove' = 'set',
+): Promise<void> {
+  return post<void>('/profile/showcase', { instance_id: instanceId, action }, initDataHeader());
+}
+
+/** Поставить или снять замок с предмета в инвентаре. */
+export async function toggleItemLock(instanceId: string): Promise<{ instance_id: string; is_locked: boolean }> {
+  return post(`/inventory/${instanceId}/lock`, {}, initDataHeader());
 }
 
 // ---------- SMELT (переплавка дубликатов) ----------
@@ -1292,6 +1306,146 @@ export async function finishMinigame(runId: string, score: number): Promise<{
 }> {
   if (IS_MOCK) return { score, reward_cr: 0, daily_earned_cr: 0, daily_cap_cr: 1500, best_score: score, balance_after: 0 };
   return post('/games/finish', { run_id: runId, score }, initDataHeader());
+}
+
+// ---------- КЕЙСЫ И КЛЮЧИ ----------
+
+export interface CaseDef {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  price_cr: number;
+  key_cost: number;
+  min_rarity: string;
+}
+
+export interface CaseOpeningRow {
+  id: string;
+  case_code: string;
+  item_name: string;
+  rarity: string;
+  used_key: boolean;
+  created_at: string;
+}
+
+export interface CasesOverview {
+  keys: number;
+  key_price_cr: number;
+  cases: CaseDef[];
+  recent: CaseOpeningRow[];
+}
+
+export interface OpenCaseResult {
+  item_instance_id: string;
+  item_id: string;
+  item_name: string;
+  rarity: string;
+  is_limited: boolean;
+  used_key: boolean;
+  keys_after: number;
+  balance_after: number;
+}
+
+export async function getCases(): Promise<CasesOverview> {
+  return get<CasesOverview>('/cases', initDataHeader());
+}
+
+export async function buyCaseKey(count = 1): Promise<{ keys: number; balance_after: number }> {
+  return post('/cases/buy-key', { count }, initDataHeader());
+}
+
+export async function openCase(code: string, useKey: boolean): Promise<OpenCaseResult> {
+  return post(`/cases/${encodeURIComponent(code)}/open`, { use_key: useKey }, initDataHeader());
+}
+
+// ---------- КОНТРАКТЫ NPC ----------
+
+export interface ContractView {
+  id: string;
+  npc_name: string;
+  title: string;
+  description: string;
+  required_item_id: string;
+  required_item_name: string;
+  required_item_rarity: string;
+  required_qty: number;
+  owned_qty: number;
+  reward_cr: number;
+  reward_xp: number;
+  reward_keys: number;
+  expires_at: string;
+  completed: boolean;
+}
+
+export async function getContracts(): Promise<ContractView[]> {
+  return get<ContractView[]>('/contracts', initDataHeader());
+}
+
+export async function fulfillContract(id: string): Promise<{
+  reward_cr: number;
+  reward_xp: number;
+  reward_keys: number;
+  balance_after: number;
+  keys_after: number;
+}> {
+  return post(`/contracts/${id}/fulfill`, {}, initDataHeader());
+}
+
+// ---------- КЛАНЫ ----------
+
+export interface ClanSummary {
+  id: string;
+  name: string;
+  tag: string;
+  description: string;
+  level: number;
+  bank_cr: number;
+  members_count: number;
+  member_limit: number;
+}
+
+export interface MyClanDetails {
+  id: string;
+  name: string;
+  tag: string;
+  description: string;
+  level: number;
+  bank_cr: number;
+  member_limit: number;
+  upgrade_cost_cr: number;
+  my_role: string;
+  members: { user_id: string; username: string | null; role: string; contributed_cr: number }[];
+}
+
+export interface ClansOverview {
+  create_cost_cr: number;
+  my_clan: MyClanDetails | null;
+  leaderboard: ClanSummary[];
+}
+
+export async function getClans(): Promise<ClansOverview> {
+  return get<ClansOverview>('/clans', initDataHeader());
+}
+
+export async function createClan(name: string, tag: string, description: string): Promise<{ ok: boolean; balance_after?: number }> {
+  return post('/clans', { name, tag, description }, initDataHeader());
+}
+
+export async function joinClan(id: string): Promise<{ ok: boolean }> {
+  return post(`/clans/${id}/join`, {}, initDataHeader());
+}
+
+export async function leaveClan(): Promise<{ ok: boolean }> {
+  return post('/clans/leave', {}, initDataHeader());
+}
+
+export async function donateClan(amount: number): Promise<{ ok: boolean; bank_cr: number; balance_after?: number }> {
+  return post('/clans/donate', { amount }, initDataHeader());
+}
+
+export async function upgradeClan(): Promise<{ ok: boolean; level: number }> {
+  return post('/clans/upgrade', {}, initDataHeader());
 }
 
 export function reportClientError(endpoint: string, message: string, details = ''): void {
