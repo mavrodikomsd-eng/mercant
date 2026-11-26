@@ -758,12 +758,13 @@ export interface CaseReward {
 
 export interface CrashStartResult {
   round_id: string;
-  crash_at: number;
   balance_after: number;
 }
 
 export interface CrashCashoutResult {
   won: boolean;
+  multiplier?: number;
+  crash_at?: number;
   payout: number;
   balance_after: number;
 }

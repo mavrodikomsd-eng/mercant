@@ -47,6 +47,8 @@ const MENU: { label: string; path: string; icon: (p: IconProps) => JSX.Element }
   { label: 'История операций', path: '/transactions', icon: IconCoins },
   { label: 'Обмены', path: '/trades', icon: IconSwap },
   { label: 'Предприятия', path: '/businesses', icon: IconFactory },
+  { label: 'Мини-игры', path: '/games', icon: IconDice },
+  { label: 'Каталог предметов', path: '/catalog', icon: IconStore },
   { label: 'Казино', path: '/casino', icon: IconDice },
   { label: 'NPC-магазин', path: '/npc-shop', icon: IconStore },
   { label: 'Скупщик', path: '/npc-sell', icon: IconCoins },

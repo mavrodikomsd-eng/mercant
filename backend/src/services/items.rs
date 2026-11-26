@@ -256,7 +256,7 @@ pub struct CreateItemInstanceHttpRequest {
 pub async fn list_items_handler(
     State(state): State<crate::AppState>,
 ) -> Result<axum::Json<Vec<Item>>, AppError> {
-    let items = list_items(&state, None, None, None, 50, 0).await?;
+    let items = list_items(&state, None, None, None, 200, 0).await?;
     Ok(axum::Json(items))
 }
 
@@ -274,7 +274,7 @@ pub async fn get_inventory_handler(
     State(state): State<crate::AppState>,
     Path(user_id): Path<Uuid>,
 ) -> Result<axum::Json<Vec<ItemInstanceWithDetails>>, AppError> {
-    let inventory = get_inventory(&state, user_id, 50, 0).await?;
+    let inventory = get_inventory(&state, user_id, 200, 0).await?;
     Ok(axum::Json(inventory))
 }
 

@@ -20,6 +20,7 @@ use crate::services::rewards;
 use crate::services::quests;
 use crate::services::bugreports;
 use crate::services::casino;
+use crate::services::games;
 use crate::services::trades;
 use crate::services::profile;
 use crate::services::premium;
@@ -175,6 +176,10 @@ pub fn routes() -> Router<AppState> {
         .route("/casino/crash/:id/cashout", post(casino::crash_cashout_handler))
         .route("/casino/case/open", post(casino::case_open_handler))
         .route("/casino/wheel/spin", post(casino::wheel_spin_handler))
+        // Аркадные мини-игры (награда CR за мастерство с дневным лимитом)
+        .route("/games/summary", get(games::summary_handler))
+        .route("/games/start", post(games::start_handler))
+        .route("/games/finish", post(games::finish_handler))
         // Ежедневный дроп — идентичность из X-Init-Data
         .route("/rewards/daily", get(rewards::daily_status_handler).post(rewards::daily_claim_handler))
         .route("/rewards/streak", get(rewards::streak_status_handler).post(rewards::streak_claim_handler))

@@ -21,4 +21,5 @@ pub mod profile;
 pub mod premium;
 pub mod promos;
 pub mod giveaways;
+pub mod games;
 pub mod admin;

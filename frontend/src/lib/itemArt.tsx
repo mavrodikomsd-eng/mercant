@@ -442,25 +442,289 @@ const BriefcaseArt = (p: ArtProps) => (
   />
 );
 
+/* ---------- Фляга / Термос ---------- */
+const FlaskArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="27" y="6" width="10" height="7" rx="2" fill={c.gold} />
+        <rect x="29" y="13" width="6" height="4" fill="#8FA0BC" />
+        <rect x="16" y="17" width="32" height="39" rx="12" fill={c.steel} />
+        <rect x="20" y="23" width="24" height="24" rx="8" fill="#172338" />
+        <path d="M25 35h14M32 28v14" stroke={c.gold} stroke-width="2" stroke-linecap="round" opacity="0.85" />
+      </>
+    )}
+  />
+);
+
+const ThermosArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <path d="M23 11h18l2 8H21l2-8Z" fill={c.gold} />
+        <rect x="20" y="19" width="24" height="37" rx="5" fill="#9E3B42" />
+        <rect x="20" y="26" width="24" height="6" fill={c.pearl} />
+        <rect x="23" y="53" width="18" height="4" rx="2" fill={c.steel} />
+      </>
+    )}
+  />
+);
+
+/* ---------- Кассета / Винил / Граммофон ---------- */
+const CassetteArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="6" y="16" width="52" height="32" rx="4" fill={c.steel} />
+        <rect x="11" y="20" width="42" height="16" rx="2" fill="#E9E4D4" />
+        <rect x="15" y="24" width="34" height="8" rx="4" fill="#172338" />
+        <circle cx="22" cy="28" r="3" fill={c.gold} />
+        <circle cx="42" cy="28" r="3" fill={c.gold} />
+        <path d="M16 48 20 40h24l4 8H16Z" fill="#0F1626" />
+      </>
+    )}
+  />
+);
+
+const VinylArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="6" y="10" width="52" height="44" rx="5" fill={c.wood} />
+        <circle cx="30" cy="32" r="17" fill="#0B1220" />
+        <circle cx="30" cy="32" r="13" stroke="#2D3C58" stroke-width="1" fill="none" />
+        <circle cx="30" cy="32" r="6" fill={c.gold} />
+        <circle cx="30" cy="32" r="2" fill="#0B1220" />
+        <path d="M51 16v18l-8 5" stroke={c.pearl} stroke-width="2.5" stroke-linecap="round" fill="none" />
+        <circle cx="51" cy="16" r="3" fill={c.gold} />
+      </>
+    )}
+  />
+);
+
+const GramophoneArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="10" y="40" width="36" height="14" rx="3" fill={c.wood} />
+        <ellipse cx="28" cy="40" rx="14" ry="3.5" fill="#172338" />
+        <path d="M40 38c6-4 8-12 6-18" stroke={c.gold} stroke-width="3" fill="none" />
+        <path d="M46 20 26 8c-4 6-4 14 2 18l18-6Z" fill={c.gold} />
+        <ellipse cx="26" cy="17" rx="4" ry="9" transform="rotate(-18 26 17)" fill="#8F6B33" />
+      </>
+    )}
+  />
+);
+
+/* ---------- Будильник / Фотокамера / Мотороллер ---------- */
+const AlarmArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <circle cx="17" cy="15" r="7" fill={c.gold} />
+        <circle cx="47" cy="15" r="7" fill={c.gold} />
+        <circle cx="32" cy="35" r="18" fill={c.steel} />
+        <circle cx="32" cy="35" r="14" fill="#E9E4D4" />
+        <path d="M32 35V25M32 35l7 4" stroke="#0F1626" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M18 51l-4 6M46 51l4 6" stroke={c.gold} stroke-width="3" stroke-linecap="round" />
+      </>
+    )}
+  />
+);
+
+const CameraArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="18" y="12" width="16" height="6" rx="2" fill={c.steel} />
+        <rect x="8" y="18" width="48" height="32" rx="5" fill="#1A2538" />
+        <rect x="8" y="18" width="48" height="8" rx="3" fill={c.pearl} opacity="0.85" />
+        <circle cx="32" cy="36" r="11" fill={c.steel} />
+        <circle cx="32" cy="36" r="7.5" fill="#0B1220" />
+        <circle cx="30" cy="34" r="2.5" fill="#62A8FF" opacity="0.8" />
+        <circle cx="48" cy="22" r="2.2" fill={c.gold} />
+      </>
+    )}
+  />
+);
+
+const ScooterArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <circle cx="17" cy="46" r="8" fill="#131B2A" stroke={c.pearl} stroke-width="2" />
+        <circle cx="47" cy="46" r="8" fill="#131B2A" stroke={c.pearl} stroke-width="2" />
+        <path d="M12 40c2-12 12-12 20-8h10l4-14h6" stroke="#5EB0A5" stroke-width="5" stroke-linecap="round" fill="none" />
+        <rect x="20" y="25" width="14" height="5" rx="2.5" fill={c.wood} />
+        <circle cx="48" cy="20" r="3" fill={c.gold} />
+      </>
+    )}
+  />
+);
+
+/* ---------- Книга / Манускрипт / Кубок / Самовар / Факел ---------- */
+const BookArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="13" y="10" width="38" height="44" rx="4" fill="#23416E" />
+        <rect x="13" y="10" width="8" height="44" rx="2" fill="#162946" />
+        <rect x="25" y="18" width="20" height="12" rx="2" fill={c.gold} opacity="0.9" />
+        <rect x="25" y="36" width="16" height="2.5" rx="1" fill="#E9E4D4" opacity="0.7" />
+      </>
+    )}
+  />
+);
+
+const ScrollArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="14" y="14" width="36" height="36" rx="3" fill="#E9D8B4" />
+        <rect x="10" y="10" width="44" height="8" rx="4" fill={c.gold} />
+        <rect x="10" y="46" width="44" height="8" rx="4" fill={c.gold} />
+        <path d="M22 25h20M22 32h16M22 39h12" stroke="#7A5629" stroke-width="2.2" stroke-linecap="round" />
+        <circle cx="43" cy="39" r="4" fill="#C4454D" />
+      </>
+    )}
+  />
+);
+
+const TrophyCupArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <path d="M18 14h28v13a14 14 0 0 1-28 0V14Z" fill={c.gold} />
+        <path d="M18 17h-5a4 4 0 0 0 0 8h5M46 17h5a4 4 0 0 1 0 8h-5" stroke={c.gold} stroke-width="3" fill="none" />
+        <rect x="29" y="40" width="6" height="9" fill={c.gold} />
+        <rect x="21" y="49" width="22" height="6" rx="2" fill={c.wood} />
+      </>
+    )}
+  />
+);
+
+const SamovarArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="26" y="7" width="12" height="7" rx="2" fill={c.gold} />
+        <ellipse cx="32" cy="29" rx="14" ry="15" fill={c.gold} />
+        <path d="M18 23c-6 0-6 10 0 10M46 23c6 0 6 10 0 10" stroke="#8F6B33" stroke-width="2.6" fill="none" />
+        <rect x="27" y="44" width="10" height="7" fill="#8F6B33" />
+        <rect x="21" y="51" width="22" height="5" rx="2" fill={c.gold} />
+      </>
+    )}
+  />
+);
+
+const TorchArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <path d="M32 6c7 7 9 14 0 20-9-6-7-13 0-20Z" fill="#FF8C3B" />
+        <path d="M32 12c3.5 4 4.5 8 0 12-4.5-4-3.5-8 0-12Z" fill="#FFE082" />
+        <path d="M23 26h18l-5 29h-8l-5-29Z" fill={c.pearl} />
+        <rect x="22" y="26" width="20" height="4" rx="2" fill={c.gold} />
+      </>
+    )}
+  />
+);
+
+/* ---------- Скрипка / Медальон / Шкатулка ---------- */
+const ViolinArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <path d="M30 8h4v14h-4z" fill={c.wood} />
+        <ellipse cx="32" cy="30" rx="10" ry="9" fill={c.wood} />
+        <ellipse cx="32" cy="43" rx="13" ry="11" fill={c.wood} />
+        <path d="M32 10v38" stroke={c.gold} stroke-width="1.5" />
+        <rect x="27" y="42" width="10" height="2.5" rx="1" fill="#0F1626" />
+      </>
+    )}
+  />
+);
+
+const LocketArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <path d="M20 6l12 12 12-12" stroke={c.gold} stroke-width="2" fill="none" />
+        <circle cx="32" cy="36" r="16" fill={c.gold} />
+        <circle cx="32" cy="36" r="11" fill="#1B3B73" />
+        <path d="m32 28 2.4 5 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8Z" fill={c.pearl} />
+      </>
+    )}
+  />
+);
+
+const JewelBoxArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <path d="M12 24c0-9 40-9 40 0H12Z" fill="#7D2948" />
+        <rect x="10" y="24" width="44" height="24" rx="4" fill="#5A1C33" />
+        <rect x="10" y="24" width="44" height="4" fill={c.gold} />
+        <circle cx="32" cy="33" r="4" fill={c.gold} />
+        <circle cx="20" cy="48" r="3" fill={c.gold} />
+        <circle cx="44" cy="48" r="3" fill={c.gold} />
+      </>
+    )}
+  />
+);
+
 /* ---------- Подбор арта по названию ---------- */
 
 const BY_NAME: [RegExp, ArtComp][] = [
-  [/хронограф|секундамер|наручные/, WatchArt],
-  [/ундервуд|машинк|пишущ/, TypewriterArt],
+  [/хронограф|секундамер|наручные|ракета/, WatchArt],
+  [/будильник|слава/, AlarmArt],
+  [/ундервуд|машинк|пишущ|зингер/, TypewriterArt],
   [/приёмник|приемник|рекорд|радио/, RadioArt],
+  [/граммофон/, GramophoneArt],
+  [/пластинк|проигрывател|вега/, VinylArt],
+  [/кассет|магнитофон|романтик/, CassetteArt],
+  [/фотоаппарат|смена|кинокамера|красногорск/, CameraArt],
   [/бинокль/, BinocularArt],
   [/плеер|электроника/, PlayerArt],
   [/волга|газ-21/, CarArt({ body: '#D8C9A8', dark: '#16233A' })],
   [/победа/, CarArt({ body: '#93A5B8', dark: '#1A2536' })],
+  [/чайка|газ-13/, CarArt({ body: '#2C3B57', dark: '#0B1220' })],
+  [/мотороллер|вятка/, ScooterArt],
   [/арктик/, ArcticCardArt],
   [/галлея|комет/, CometCardArt],
-  [/сияни/, AuroraCardArt],
-  [/червонец|монет/, CoinArt],
+  [/сияни|тунгуск/, AuroraCardArt],
+  [/червонец|монет|полтинник/, CoinArt],
   [/колье|жемчуг|ожерель/, PearlsArt],
-  [/компас/, CompassArt],
+  [/компас|секстант/, CompassArt],
   [/метеорит|осколок/, MeteoriteArt],
   [/плакат|космос-75/, PosterArt],
   [/портфель|дипломат/, BriefcaseArt],
+  [/фляга/, FlaskArt],
+  [/термос/, ThermosArt],
+  [/книга/, BookArt],
+  [/манускрипт/, ScrollArt],
+  [/кубок|спартакиада/, TrophyCupArt],
+  [/самовар/, SamovarArt],
+  [/факел/, TorchArt],
+  [/скрипк/, ViolinArt],
+  [/медальон|жетон/, LocketArt],
+  [/шкатулк|фаберже/, JewelBoxArt],
 ];
 
 export function itemArt(name: string): ArtComp | undefined {

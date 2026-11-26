@@ -222,7 +222,16 @@ export default function Inventory() {
           <span class="num" style={{ 'font-size': '15px', color: 'var(--gold-2)', 'font-weight': 600 }}>
             {items() ? fmt(totalValue()) : '…'}
           </span>
-          <div class="stat-l">оценка полки, CR</div>
+          <div class="stat-l">
+            оценка полки ·{' '}
+            <button
+              class="small"
+              style={{ background: 'none', border: 'none', padding: 0, color: 'var(--gold-2)', cursor: 'pointer', 'text-decoration': 'underline' }}
+              onClick={() => go('/catalog')}
+            >
+              все предметы
+            </button>
+          </div>
         </div>
       </div>
 

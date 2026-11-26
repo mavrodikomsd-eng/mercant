@@ -1254,6 +1254,45 @@ export async function cancelAuction(auctionId: string): Promise<{ ok: boolean }>
   return post<{ ok: boolean }>(`/auctions/${auctionId}/cancel`, {}, initDataHeader());
 }
 
+// ---------- МИНИ-ИГРЫ ----------
+
+export type MinigameId = 'jump' | 'tower' | 'catcher';
+
+export interface MinigameLeaderRow {
+  game: MinigameId;
+  username: string;
+  best_score: number;
+}
+
+export interface GamesSummary {
+  daily_earned_cr: number;
+  daily_cap_cr: number;
+  best_scores: { game: string; best_score: number }[];
+  leaderboard: MinigameLeaderRow[];
+}
+
+export async function getGamesSummary(): Promise<GamesSummary> {
+  if (IS_MOCK) return { daily_earned_cr: 0, daily_cap_cr: 1500, best_scores: [], leaderboard: [] };
+  return get<GamesSummary>('/games/summary', initDataHeader());
+}
+
+export async function startMinigame(game: MinigameId): Promise<{ run_id: string; daily_earned_cr: number; daily_cap_cr: number }> {
+  if (IS_MOCK) return { run_id: `mg-${Date.now()}`, daily_earned_cr: 0, daily_cap_cr: 1500 };
+  return post('/games/start', { game }, initDataHeader());
+}
+
+export async function finishMinigame(runId: string, score: number): Promise<{
+  score: number;
+  reward_cr: number;
+  daily_earned_cr: number;
+  daily_cap_cr: number;
+  best_score: number;
+  balance_after: number;
+}> {
+  if (IS_MOCK) return { score, reward_cr: 0, daily_earned_cr: 0, daily_cap_cr: 1500, best_score: score, balance_after: 0 };
+  return post('/games/finish', { run_id: runId, score }, initDataHeader());
+}
+
 export function reportClientError(endpoint: string, message: string, details = ''): void {
   if (IS_MOCK) return;
   let telegram_id: number | undefined;

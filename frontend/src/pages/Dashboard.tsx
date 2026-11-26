@@ -324,6 +324,8 @@ export default function Dashboard() {
         <button class="chip" onClick={() => go('/events')}><IconSparkle size={14} /> Розыгрыши</button>
         <button class="chip" onClick={() => go('/npc-shop')}><IconBag size={14} /> NPC-магазин</button>
         <button class="chip" onClick={() => go('/npc-sell')}><IconCoins size={14} /> Скупщик</button>
+        <button class="chip" onClick={() => go('/games')}><IconDice size={14} /> Мини-игры</button>
+        <button class="chip" onClick={() => go('/catalog')}><IconBox size={14} /> Каталог</button>
         <button class="chip" onClick={() => go('/casino')}><IconDice size={14} /> Казино</button>
         <button class="chip" onClick={() => go('/quests')}><IconTarget size={14} /> Задания</button>
         <button class="chip" onClick={() => go('/achievements')}><IconTrophy size={14} /> Достижения</button>
