@@ -4,7 +4,8 @@
 
 import { mock, DEMO_DELTA_7D as mockDelta7d } from './mock';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:8080');
 
 export const IS_MOCK: boolean = import.meta.env.VITE_MOCK === '1';
 
