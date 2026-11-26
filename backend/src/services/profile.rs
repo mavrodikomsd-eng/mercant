@@ -76,7 +76,7 @@ pub async fn search_players_handler(
              FROM users u \
              LEFT JOIN user_profiles p ON p.user_id = u.id \
              LEFT JOIN balances b ON b.user_id = u.id \
-             WHERE u.is_banned = false AND u.username IS NOT NULL \
+             WHERE u.is_banned = false AND u.is_bot = false AND u.username IS NOT NULL \
              ORDER BY b.cr DESC NULLS LAST LIMIT 20",
         )
         .fetch_all(&state.db)
@@ -89,7 +89,7 @@ pub async fn search_players_handler(
              FROM users u \
              LEFT JOIN user_profiles p ON p.user_id = u.id \
              LEFT JOIN balances b ON b.user_id = u.id \
-             WHERE u.is_banned = false AND u.telegram_id = $1 \
+             WHERE u.is_banned = false AND u.is_bot = false AND u.telegram_id = $1 \
              LIMIT 20",
         )
         .bind(tg_num)
@@ -104,7 +104,7 @@ pub async fn search_players_handler(
              FROM users u \
              LEFT JOIN user_profiles p ON p.user_id = u.id \
              LEFT JOIN balances b ON b.user_id = u.id \
-             WHERE u.is_banned = false AND (u.username ILIKE $1 OR u.first_name ILIKE $1) \
+             WHERE u.is_banned = false AND u.is_bot = false AND (u.username ILIKE $1 OR u.first_name ILIKE $1) \
              ORDER BY b.cr DESC NULLS LAST LIMIT 20",
         )
         .bind(pattern)

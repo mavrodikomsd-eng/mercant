@@ -358,6 +358,135 @@ pub async fn list_marketplace_handler(
     Ok(axum::Json(listings))
 }
 
+/// Ротация объявлений NPC-торговцев: убирает старые (> 3 ч), пополняет до 12 активных лотов.
+/// Цены ставятся в диапазоне 88%..132% от base_price (всегда выше скупки NPC), чтобы не было арбитража.
+pub async fn refresh_npc_traders(state: &AppState) -> Result<(), AppError> {
+    let npc_ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM users WHERE is_bot = true AND telegram_id BETWEEN -100005 AND -100001",
+    )
+    .fetch_all(&state.db)
+    .await?;
+    if npc_ids.is_empty() {
+        return Ok(());
+    }
+
+    let mut tx = state.db.begin().await?;
+
+    // Снимаем устаревшие NPC-лоты старше 3 часов, чтобы витрина рынка обновлялась
+    let expired: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "UPDATE marketplace_listings ml \
+         SET status = 'cancelled', updated_at = now() \
+         FROM users u \
+         WHERE ml.seller_id = u.id AND u.is_bot = true \
+           AND u.telegram_id BETWEEN -100005 AND -100001 \
+           AND ml.status = 'active' \
+           AND ml.created_at < now() - interval '3 hours' \
+         RETURNING ml.id, ml.item_instance_id",
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+
+    if !expired.is_empty() {
+        let inst_ids: Vec<Uuid> = expired.into_iter().map(|(_, iid)| iid).collect();
+        sqlx::query(
+            "UPDATE item_instances SET is_listed = false, listing_id = NULL, updated_at = now() \
+             WHERE id = ANY($1)",
+        )
+        .bind(&inst_ids)
+        .execute(&mut *tx)
+        .await?;
+    }
+
+    let active_count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM marketplace_listings ml \
+         JOIN users u ON ml.seller_id = u.id \
+         WHERE u.is_bot = true AND u.telegram_id BETWEEN -100005 AND -100001 AND ml.status = 'active'",
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+
+    let target: i64 = 12;
+    let need = (target - active_count).max(0);
+    if need == 0 {
+        tx.commit().await?;
+        return Ok(());
+    }
+
+    // Берём свободные предметы у NPC или досоздаём свежие (common/uncommon/rare/epic)
+    let mut ready: Vec<(Uuid, Uuid, i64)> = sqlx::query_as(
+        "SELECT ii.id, ii.owner_id, i.base_price \
+         FROM item_instances ii \
+         JOIN users u ON ii.owner_id = u.id \
+         JOIN items i ON ii.item_id = i.id \
+         WHERE u.is_bot = true AND u.telegram_id BETWEEN -100005 AND -100001 \
+           AND ii.is_listed = false AND ii.listing_id IS NULL \
+         ORDER BY random() LIMIT $1",
+    )
+    .bind(need)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    let missing = (need - ready.len() as i64).max(0);
+    if missing > 0 {
+        let minted: Vec<(Uuid, Uuid, i64)> = sqlx::query_as(
+            "WITH picked_items AS ( \
+                SELECT id, base_price FROM items \
+                WHERE is_active = true AND rarity IN ('common', 'uncommon', 'rare', 'epic') \
+                ORDER BY random() LIMIT $1 \
+             ), \
+             ins AS ( \
+                INSERT INTO item_instances (item_id, owner_id, acquired_from, price_paid) \
+                SELECT pi.id, \
+                       (SELECT id FROM users WHERE is_bot = true AND telegram_id BETWEEN -100005 AND -100001 ORDER BY random() LIMIT 1), \
+                       'npc_restock', 0 \
+                FROM picked_items pi \
+                RETURNING id, owner_id, item_id \
+             ) \
+             SELECT ins.id, ins.owner_id, i.base_price FROM ins JOIN items i ON ins.item_id = i.id",
+        )
+        .bind(missing)
+        .fetch_all(&mut *tx)
+        .await?;
+        ready.extend(minted);
+    }
+
+    let mut listed_now = 0usize;
+    for (idx, (inst_id, owner_id, base_price)) in ready.into_iter().enumerate() {
+        // Разброс 88%..132%, округление до 50 CR (минимум 100 CR)
+        let pct = 88 + ((Uuid::new_v4().as_u128() + idx as u128 * 17) % 45) as i64;
+        let raw = (base_price.max(100) * pct) / 100;
+        let price = ((raw + 25) / 50 * 50).max(100);
+
+        let listing_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO marketplace_listings (seller_id, item_instance_id, price, commission, status) \
+             VALUES ($1, $2, $3, 0, 'active') \
+             ON CONFLICT (item_instance_id) DO UPDATE SET status = 'active', price = EXCLUDED.price, updated_at = now() \
+             RETURNING id",
+        )
+        .bind(owner_id)
+        .bind(inst_id)
+        .bind(price)
+        .fetch_one(&mut *tx)
+        .await?;
+
+        sqlx::query(
+            "UPDATE item_instances SET is_listed = true, listing_id = $1, updated_at = now() WHERE id = $2",
+        )
+        .bind(listing_id)
+        .bind(inst_id)
+        .execute(&mut *tx)
+        .await?;
+
+        listed_now += 1;
+    }
+
+    tx.commit().await?;
+    if listed_now > 0 {
+        info!("NPC-торговцы обновили витрину рынка: +{} лотов", listed_now);
+    }
+    Ok(())
+}
+
 /// Обработчик POST /marketplace/listings.
 pub async fn create_listing_handler(
     State(state): State<crate::AppState>,

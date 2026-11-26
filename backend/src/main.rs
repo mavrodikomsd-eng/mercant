@@ -59,6 +59,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
 
+    // Фоновый воркер ротации объявлений NPC-торговцев на рынке (каждые 15 минут)
+    let npc_state = state.clone();
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(900));
+        loop {
+            interval.tick().await;
+            if let Err(e) = mercant_backend::services::marketplace::refresh_npc_traders(&npc_state).await {
+                tracing::warn!("ошибка ротации NPC-торговцев: {e}");
+            }
+        }
+    });
+
     // 6. Маршруты + middleware записи ошибок в error_logs
     let app = routes()
         .with_state(state.clone())
