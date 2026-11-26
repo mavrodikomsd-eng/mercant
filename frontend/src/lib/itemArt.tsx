@@ -689,6 +689,355 @@ const JewelBoxArt = (p: ArtProps) => (
   />
 );
 
+/* ---------- ГО и выживание ---------- */
+const GasMaskArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <ellipse cx="32" cy="30" rx="18" ry="22" fill={c.steel} />
+        <circle cx="24" cy="24" r="7" fill="#172338" />
+        <circle cx="40" cy="24" r="7" fill="#172338" />
+        <circle cx="24" cy="24" r="5" fill="#2A3D5C" />
+        <circle cx="40" cy="24" r="5" fill="#2A3D5C" />
+        <ellipse cx="32" cy="40" rx="6" ry="8" fill="#4A5D3A" />
+        <path d="M28 48v8h8v-8" fill="#4A5D3A" />
+      </>
+    )}
+  />
+);
+
+const RespiratorArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <ellipse cx="32" cy="34" rx="16" ry="12" fill="#E9E4D4" />
+        <ellipse cx="32" cy="34" rx="12" ry="8" fill={c.steel} />
+        <path d="M20 30h24" stroke="#8FA0BC" stroke-width="1" />
+        <path d="M20 34h24" stroke="#8FA0BC" stroke-width="1" />
+        <path d="M20 38h24" stroke="#8FA0BC" stroke-width="1" />
+        <path d="M18 28c-4-6-2-14 2-16M46 28c4-6 2-14-2-16" stroke={c.pearl} stroke-width="2" fill="none" />
+      </>
+    )}
+  />
+);
+
+const FirstAidArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="14" y="18" width="36" height="28" rx="4" fill="#D4601A" />
+        <rect x="14" y="18" width="36" height="6" rx="4" fill="#B84E12" />
+        <rect x="28" y="28" width="8" height="12" rx="1" fill="#E9E4D4" />
+        <rect x="26" y="32" width="12" height="4" rx="1" fill="#E9E4D4" />
+      </>
+    )}
+  />
+);
+
+const ArmbandArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="10" y="20" width="44" height="24" rx="6" fill="#B82020" />
+        <rect x="14" y="26" width="36" height="12" rx="2" fill="#E9E4D4" />
+        <text x="32" y="36" text-anchor="middle" font-size="8" font-weight="700" fill="#B82020">ГО</text>
+      </>
+    )}
+  />
+);
+
+const BagArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <path d="M22 14h20v4H22z" fill={c.steel} />
+        <rect x="16" y="18" width="32" height="34" rx="4" fill="#6B6244" />
+        <rect x="20" y="24" width="24" height="4" rx="1" fill="#574F38" />
+        <circle cx="32" cy="44" r="3" fill={c.gold} />
+      </>
+    )}
+  />
+);
+
+const ChemPacketArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="16" y="14" width="32" height="38" rx="2" fill="#A8A8A8" />
+        <rect x="20" y="20" width="24" height="12" rx="1" fill="#E9E4D4" />
+        <text x="32" y="30" text-anchor="middle" font-size="7" font-weight="700" fill="#B82020">ИПП</text>
+        <rect x="20" y="38" width="24" height="8" rx="1" fill="#8FA0BC" />
+      </>
+    )}
+  />
+);
+
+const PamphletArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="12" y="12" width="40" height="40" rx="2" fill="#E9E4D4" />
+        <path d="M32 12v40" stroke="#D4D0C0" stroke-width="1" />
+        <circle cx="32" cy="28" r="8" fill="none" stroke="#B82020" stroke-width="2" />
+        <path d="M28 28l4-4 4 4" stroke="#B82020" stroke-width="2" fill="none" stroke-linecap="round" />
+        <rect x="18" y="40" width="28" height="3" rx="1" fill="#8FA0BC" />
+        <rect x="20" y="44" width="24" height="2" rx="1" fill="#8FA0BC" />
+      </>
+    )}
+  />
+);
+
+const ShelterSignArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="10" y="16" width="44" height="32" rx="3" fill="#2060B0" />
+        <rect x="14" y="20" width="36" height="24" rx="2" fill="#E9E4D4" />
+        <path d="M22 36l10-12 10 12H22Z" fill="#2060B0" />
+        <rect x="30" y="30" width="4" height="6" fill="#2060B0" />
+      </>
+    )}
+  />
+);
+
+const BandageArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="14" y="20" width="36" height="24" rx="6" fill="#6B6244" />
+        <rect x="20" y="26" width="24" height="12" rx="4" fill="#E9E4D4" />
+        <rect x="28" y="22" width="8" height="20" rx="4" fill="#E9E4D4" />
+      </>
+    )}
+  />
+);
+
+const ShovelArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="30" y="8" width="4" height="34" rx="1" fill={c.wood} />
+        <path d="M22 42h20l-2 16H24l-2-16Z" fill={c.steel} />
+        <path d="M24 42h16" stroke={c.gold} stroke-width="1.5" />
+      </>
+    )}
+  />
+);
+
+const DosimeterArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="14" y="14" width="36" height="36" rx="6" fill="#4A5D3A" />
+        <circle cx="32" cy="28" r="10" fill="#172338" />
+        <circle cx="32" cy="28" r="8" fill="#1A2D1A" />
+        <path d="M32 22v6l4 3" stroke={c.gold} stroke-width="1.5" stroke-linecap="round" />
+        <rect x="20" y="42" width="24" height="4" rx="1" fill={c.steel} />
+      </>
+    )}
+  />
+);
+
+const HazmatSuitArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <ellipse cx="32" cy="16" rx="8" ry="8" fill="#6B6244" />
+        <rect x="20" y="24" width="24" height="28" rx="4" fill="#6B6244" />
+        <rect x="16" y="28" width="8" height="18" rx="3" fill="#6B6244" />
+        <rect x="40" y="28" width="8" height="18" rx="3" fill="#6B6244" />
+        <ellipse cx="32" cy="14" rx="6" ry="5" fill="#2A3D5C" opacity="0.7" />
+      </>
+    )}
+  />
+);
+
+const SirenArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="28" y="40" width="8" height="16" rx="2" fill={c.steel} />
+        <path d="M18 24c0-10 28-10 28 0l4 16H14l4-16Z" fill="#B82020" />
+        <ellipse cx="32" cy="24" rx="6" ry="4" fill="#172338" />
+        <rect x="30" y="10" width="4" height="14" rx="2" fill={c.steel} />
+      </>
+    )}
+  />
+);
+
+const HelmetArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <ellipse cx="32" cy="30" rx="22" ry="14" fill="#4A5D3A" />
+        <ellipse cx="32" cy="26" rx="18" ry="12" fill="#5C6E48" />
+        <ellipse cx="32" cy="24" rx="14" ry="8" fill="#4A5D3A" />
+        <path d="M14 34c0 8 36 8 36 0" stroke="#6B6244" stroke-width="2" fill="none" />
+        <circle cx="32" cy="22" r="2" fill={c.gold} opacity="0.6" />
+      </>
+    )}
+  />
+);
+
+const ChemKitArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="12" y="18" width="40" height="28" rx="3" fill="#4A5D3A" />
+        <rect x="12" y="18" width="40" height="6" fill="#3A4D2E" />
+        <circle cx="22" cy="34" r="3" fill={c.gold} />
+        <circle cx="32" cy="34" r="3" fill="#B82020" />
+        <circle cx="42" cy="34" r="3" fill="#2060B0" />
+        <rect x="18" y="40" width="28" height="2" rx="1" fill={c.steel} />
+      </>
+    )}
+  />
+);
+
+const WalkieTalkieArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="20" y="18" width="24" height="36" rx="4" fill="#4A5D3A" />
+        <rect x="30" y="6" width="3" height="14" rx="1" fill={c.steel} />
+        <rect x="24" y="22" width="16" height="10" rx="2" fill="#172338" />
+        <circle cx="28" cy="40" r="3" fill={c.steel} />
+        <circle cx="36" cy="40" r="3" fill={c.steel} />
+        <circle cx="32" cy="46" r="3" fill="#B82020" />
+      </>
+    )}
+  />
+);
+
+const MedicBagArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="10" y="22" width="44" height="28" rx="5" fill="#6B6244" />
+        <path d="M22 22v-6a4 4 0 014-4h12a4 4 0 014 4v6" fill="none" stroke="#574F38" stroke-width="3" />
+        <rect x="28" y="30" width="8" height="12" rx="1" fill="#E9E4D4" />
+        <rect x="26" y="34" width="12" height="4" rx="1" fill="#E9E4D4" />
+      </>
+    )}
+  />
+);
+
+const CableReelArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <ellipse cx="32" cy="32" rx="18" ry="18" fill={c.steel} />
+        <ellipse cx="32" cy="32" rx="12" ry="12" fill="#172338" />
+        <ellipse cx="32" cy="32" rx="6" ry="6" fill={c.steel} />
+        <circle cx="32" cy="32" r="2" fill={c.gold} />
+        <path d="M14 32H8M56 32h-6" stroke={c.steel} stroke-width="3" stroke-linecap="round" />
+      </>
+    )}
+  />
+);
+
+const FieldPhoneArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="12" y="16" width="40" height="32" rx="4" fill="#4A5D3A" />
+        <rect x="16" y="20" width="14" height="8" rx="2" fill="#172338" />
+        <circle cx="42" cy="24" r="6" fill={c.steel} />
+        <circle cx="42" cy="24" r="3" fill="#172338" />
+        <rect x="16" y="34" width="32" height="4" rx="2" fill={c.steel} />
+        <rect x="16" y="40" width="32" height="4" rx="2" fill={c.steel} />
+      </>
+    )}
+  />
+);
+
+const MegaphoneArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <path d="M14 28h8l24-10v28L22 36H14V28Z" fill={c.steel} />
+        <rect x="10" y="26" width="8" height="12" rx="2" fill="#4A5D3A" />
+        <ellipse cx="46" cy="32" rx="6" ry="14" fill="#8FA0BC" opacity="0.4" />
+        <rect x="20" y="38" width="4" height="10" rx="1" fill={c.steel} />
+      </>
+    )}
+  />
+);
+
+const FVUArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="14" y="12" width="36" height="40" rx="4" fill="#4A5D3A" />
+        <circle cx="32" cy="26" r="10" fill={c.steel} />
+        <circle cx="32" cy="26" r="7" fill="#172338" />
+        <path d="M28 26l4-4 4 4M28 30l4-4 4 4" stroke={c.gold} stroke-width="1.5" fill="none" stroke-linecap="round" />
+        <rect x="18" y="42" width="28" height="6" rx="2" fill={c.steel} />
+      </>
+    )}
+  />
+);
+
+const BunkerPanelArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="6" y="10" width="52" height="44" rx="4" fill={c.steel} />
+        <rect x="10" y="14" width="20" height="14" rx="2" fill="#172338" />
+        <circle cx="40" cy="18" r="4" fill="#B82020" />
+        <circle cx="50" cy="18" r="3" fill="#2A8D2A" />
+        <rect x="10" y="32" width="8" height="4" rx="1" fill={c.gold} />
+        <rect x="22" y="32" width="8" height="4" rx="1" fill={c.gold} />
+        <rect x="34" y="32" width="8" height="4" rx="1" fill={c.gold} />
+        <rect x="46" y="32" width="8" height="4" rx="1" fill={c.gold} />
+        <rect x="10" y="42" width="44" height="6" rx="2" fill="#172338" />
+        <rect x="14" y="44" width="12" height="2" rx="1" fill="#2A8D2A" />
+      </>
+    )}
+  />
+);
+
+const BlastDoorArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="8" y="8" width="48" height="48" rx="6" fill={c.steel} />
+        <circle cx="32" cy="32" r="16" fill="#8FA0BC" />
+        <circle cx="32" cy="32" r="12" fill={c.steel} />
+        <path d="M32 20v24M20 32h24" stroke="#172338" stroke-width="2" />
+        <circle cx="32" cy="32" r="4" fill={c.gold} />
+        <circle cx="14" cy="14" r="3" fill="#172338" />
+        <circle cx="50" cy="14" r="3" fill="#172338" />
+        <circle cx="14" cy="50" r="3" fill="#172338" />
+        <circle cx="50" cy="50" r="3" fill="#172338" />
+      </>
+    )}
+  />
+);
+
 /* ---------- Подбор арта по названию ---------- */
 
 const BY_NAME: [RegExp, ArtComp][] = [
@@ -725,6 +1074,29 @@ const BY_NAME: [RegExp, ArtComp][] = [
   [/скрипк/, ViolinArt],
   [/медальон|жетон/, LocketArt],
   [/шкатулк|фаберже/, JewelBoxArt],
+  [/противогаз|гп-5|гп-7|пмк|ип-5/, GasMaskArt],
+  [/респиратор|лепесток/, RespiratorArt],
+  [/аптечк|аи-2/, FirstAidArt],
+  [/повязка.*го|повязка.*гражд/, ArmbandArt],
+  [/противогазная сумка/, BagArt],
+  [/ипп-8|противохим/, ChemPacketArt],
+  [/памятка/, PamphletArt],
+  [/знак.*укрытие|укрытие/, ShelterSignArt],
+  [/ппи|перевязочн/, BandageArt],
+  [/лопатк|мпл/, ShovelArt],
+  [/дозиметр|дп-5|ид-1|дп-22/, DosimeterArt],
+  [/костюм.*л-1|озк|защитн.*костюм/, HazmatSuitArt],
+  [/сирена/, SirenArt],
+  [/каска|сш-68|шлем/, HelmetArt],
+  [/впхр|химразвед/, ChemKitArt],
+  [/радиостанция|р-105|р-159/, WalkieTalkieArt],
+  [/санинструктор/, MedicBagArt],
+  [/катушка|п-274/, CableReelArt],
+  [/телефон.*та-57|та-57/, FieldPhoneArt],
+  [/мегафон|эм-2/, MegaphoneArt],
+  [/фву|фильтровентиляц/, FVUArt],
+  [/бункер|пульт.*бункер/, BunkerPanelArt],
+  [/герметичн.*дверь|бд-4/, BlastDoorArt],
 ];
 
 export function itemArt(name: string): ArtComp | undefined {
