@@ -1,0 +1,49 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: mercant-postgres
+    environment:
+      POSTGRES_USER: mercant
+      POSTGRES_PASSWORD: mercant
+      POSTGRES_DB: mercant
+    ports:
+      - "5432:5432"
+    volumes:
+      - mercant_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mercant -d mercant"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    container_name: mercant-backend
+    environment:
+      DATABASE_URL: postgresql://mercant:mercant@postgres:5432/mercant
+      BACKEND_PORT: 8080
+      RUST_LOG: info
+      APP_BASE_URL: http://localhost:8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  bot:
+    build:
+      context: ..
+      dockerfile: bot/Dockerfile
+    container_name: mercant-bot
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME}
+    depends_on:
+      - backend
+
+volumes:
+  mercant_postgres_data:

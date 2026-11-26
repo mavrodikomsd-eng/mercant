@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = [
+    "backend",
+    "bot",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+# Вендор-патч: teloxide-core 0.6.3 не знал о звёздах Telegram — добавлен вариант
+# Currency::XTR (vendor/teloxide-core). Без него pre_checkout_query/successful_payment
+# с currency "XTR" не парсятся: бот отвечает «Cannot parse an update», платёж виснет.
+[patch.crates-io]
+teloxide-core = { path = "vendor/teloxide-core" }

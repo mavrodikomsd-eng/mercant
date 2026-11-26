@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { margin: 0; padding: 0; }
+  body { width: 640px; height: 640px; overflow: hidden; background: #0B1120; }
+  .frame {
+    width: 640px; height: 640px; position: relative;
+    background:
+      radial-gradient(70% 55% at 50% 42%, rgba(210, 172, 110, 0.16), transparent 68%),
+      radial-gradient(120% 120% at 50% 0%, #101828, #070B14 70%);
+  }
+  svg { position: absolute; inset: 0; width: 640px; height: 640px; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <svg viewBox="0 0 640 640" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="gold" x1="120" y1="90" x2="520" y2="560" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#F4E3BC"/>
+        <stop offset="0.45" stop-color="#D2AC6E"/>
+        <stop offset="0.72" stop-color="#9C7738"/>
+        <stop offset="1" stop-color="#E8CF9E"/>
+      </linearGradient>
+      <radialGradient id="glow" cx="0.5" cy="0.44" r="0.5">
+        <stop offset="0" stop-color="#D2AC6E" stop-opacity="0.22"/>
+        <stop offset="1" stop-color="#D2AC6E" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="640" height="640" fill="#0B1120"/>
+    <circle cx="320" cy="282" r="240" fill="url(#glow)"/>
+    <!-- внешняя рамка-монограмма -->
+    <rect x="150" y="112" width="340" height="340" rx="84" stroke="url(#gold)" stroke-width="18" fill="none"/>
+    <rect x="171" y="133" width="298" height="298" rx="74" stroke="url(#gold)" stroke-width="4" opacity="0.55" fill="none"/>
+    <!-- буква M -->
+    <path d="M208 404V200L320 330 432 200V404" stroke="url(#gold)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <!-- блики -->
+    <path d="M196 150h90" stroke="#F4E3BC" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+    <!-- подпись -->
+    <text x="320" y="560" text-anchor="middle" font-family="Georgia, serif" font-size="44" letter-spacing="14" fill="url(#gold)">MERCANT</text>
+  </svg>
+</div>
+</body>
+</html>

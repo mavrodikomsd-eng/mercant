@@ -1,0 +1,472 @@
+/// Векторные арты предметов MERCANT (viewBox -4 -4 72 72 с безопасным полем вокруг 64×64).
+/// Каждый экземпляр получает уникальные ID градиентов (createUniqueId), чтобы <defs> не конфликтовали между карточками.
+import { createUniqueId, type JSX } from 'solid-js';
+
+export interface ArtProps {
+  size?: number;
+  class?: string;
+}
+
+type ArtComp = (p: ArtProps) => JSX.Element;
+
+interface ArtPalette {
+  gold: string;
+  steel: string;
+  wood: string;
+  pearl: string;
+  coin: string;
+  uid: string;
+}
+
+function Frame(props: {
+  class?: string;
+  size?: number;
+  render: (pal: ArtPalette) => JSX.Element;
+}) {
+  const uid = createUniqueId();
+  const idGold = `${uid}-gold`;
+  const idSteel = `${uid}-steel`;
+  const idWood = `${uid}-wood`;
+  const idPearl = `${uid}-pearl`;
+  const idCoin = `${uid}-coin`;
+
+  const pal: ArtPalette = {
+    gold: `url(#${idGold})`,
+    steel: `url(#${idSteel})`,
+    wood: `url(#${idWood})`,
+    pearl: `url(#${idPearl})`,
+    coin: `url(#${idCoin})`,
+    uid,
+  };
+
+  return (
+    <svg
+      class={props.class}
+      width={props.size ?? 40}
+      height={props.size ?? 40}
+      viewBox="-4 -4 72 72"
+      preserveAspectRatio="xMidYMid meet"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={idGold} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#F4E3BC" />
+          <stop offset="0.55" stop-color="#D2AC6E" />
+          <stop offset="1" stop-color="#8F6B33" />
+        </linearGradient>
+        <linearGradient id={idSteel} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#46587A" />
+          <stop offset="1" stop-color="#202C42" />
+        </linearGradient>
+        <linearGradient id={idWood} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8A5A34" />
+          <stop offset="1" stop-color="#5C3A1E" />
+        </linearGradient>
+        <linearGradient id={idPearl} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#F4F7FB" />
+          <stop offset="1" stop-color="#AFC0DA" />
+        </linearGradient>
+        <radialGradient id={idCoin} cx="0.35" cy="0.3" r="1">
+          <stop offset="0" stop-color="#F4E3BC" />
+          <stop offset="0.6" stop-color="#D2AC6E" />
+          <stop offset="1" stop-color="#9C7738" />
+        </radialGradient>
+      </defs>
+      {props.render(pal)}
+    </svg>
+  );
+}
+
+/* ---------- Хронограф «Меридиан» ---------- */
+const WatchArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="24" y="2" width="16" height="13" rx="4" fill="#2A3850" />
+        <rect x="24" y="49" width="16" height="13" rx="4" fill="#2A3850" />
+        <rect x="26" y="4" width="4" height="9" rx="2" fill="#3D4E6E" />
+        <rect x="34" y="51" width="4" height="9" rx="2" fill="#3D4E6E" />
+        <circle cx="32" cy="32" r="17" fill={c.gold} />
+        <circle cx="32" cy="32" r="13" fill="#0F1626" />
+        <rect x="31" y="21.5" width="2" height="5" rx="1" fill={c.gold} />
+        <rect x="31" y="37.5" width="2" height="5" rx="1" fill={c.gold} />
+        <rect x="21.5" y="31" width="5" height="2" rx="1" fill={c.gold} />
+        <rect x="37.5" y="31" width="5" height="2" rx="1" fill={c.gold} />
+        <path d="M32 32V25.5" stroke="#F0D9A8" stroke-width="2" stroke-linecap="round" />
+        <path d="m32 32 4.6 2.8" stroke="#F0D9A8" stroke-width="2" stroke-linecap="round" />
+        <circle cx="32" cy="32" r="1.8" fill="#F0D9A8" />
+        <rect x="48" y="29.5" width="4.5" height="5" rx="1.3" fill={c.gold} />
+      </>
+    )}
+  />
+);
+
+/* ---------- Машинка «Ундервуд-5» ---------- */
+const TypewriterArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="19" y="4" width="26" height="13" rx="2" fill="#E9E4D4" />
+        <rect x="22" y="7" width="20" height="1.8" rx="0.9" fill="#B7B0A0" />
+        <rect x="22" y="11" width="14" height="1.8" rx="0.9" fill="#B7B0A0" />
+        <rect x="11" y="17" width="42" height="6" rx="3" fill="#3A4A66" />
+        <path d="M14 23h36a4 4 0 0 1 4 4v9a11 11 0 0 1-11 11H21a11 11 0 0 1-11-11V27a4 4 0 0 1 4-4Z" fill={c.steel} />
+        <circle cx="12" cy="26" r="3.2" fill={c.gold} />
+        <circle cx="52" cy="26" r="3.2" fill={c.gold} />
+        <circle cx="22" cy="31" r="2.3" fill="#E9E4D4" />
+        <circle cx="30" cy="31" r="2.3" fill="#E9E4D4" />
+        <circle cx="38" cy="31" r="2.3" fill="#E9E4D4" />
+        <circle cx="46" cy="31" r="2.3" fill="#E9E4D4" />
+        <circle cx="26" cy="36" r="2.3" fill="#E9E4D4" />
+        <circle cx="34" cy="36" r="2.3" fill="#E9E4D4" />
+        <circle cx="42" cy="36" r="2.3" fill="#E9E4D4" />
+        <rect x="24" y="42" width="16" height="3.4" rx="1.7" fill="#E9E4D4" />
+      </>
+    )}
+  />
+);
+
+/* ---------- Приёмник «Рекорд-68» ---------- */
+const RadioArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <path d="M51 13 59 4" stroke={c.gold} stroke-width="2" stroke-linecap="round" />
+        <circle cx="59" cy="4" r="2" fill={c.gold} />
+        <rect x="8" y="13" width="48" height="38" rx="6" fill={c.wood} />
+        <rect x="12" y="17" width="40" height="30" rx="4" fill="#3A2A18" />
+        <rect x="16" y="22" width="13" height="1.8" rx="0.9" fill="#C9B18A" />
+        <rect x="16" y="26" width="13" height="1.8" rx="0.9" fill="#C9B18A" />
+        <rect x="16" y="30" width="13" height="1.8" rx="0.9" fill="#C9B18A" />
+        <rect x="16" y="34" width="13" height="1.8" rx="0.9" fill="#C9B18A" />
+        <rect x="16" y="38" width="13" height="1.8" rx="0.9" fill="#C9B18A" />
+        <circle cx="43" cy="27" r="7.5" fill="#E9E4D4" />
+        <path d="M43 27 47.5 23" stroke="#E05565" stroke-width="1.8" stroke-linecap="round" />
+        <circle cx="43" cy="27" r="1.4" fill="#5C3A1E" />
+        <circle cx="38" cy="41" r="3" fill={c.gold} />
+        <circle cx="48" cy="41" r="3" fill={c.gold} />
+        <rect x="16" y="51" width="6" height="5" rx="1.5" fill="#3A2A18" />
+        <rect x="42" y="51" width="6" height="5" rx="1.5" fill="#3A2A18" />
+      </>
+    )}
+  />
+);
+
+/* ---------- Бинокль «БПЦ-7» ---------- */
+const BinocularArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="13" y="10" width="15" height="40" rx="7.5" fill={c.steel} />
+        <rect x="36" y="10" width="15" height="40" rx="7.5" fill={c.steel} />
+        <rect x="15" y="13" width="11" height="4" rx="2" fill="#0B1220" />
+        <rect x="38" y="13" width="11" height="4" rx="2" fill="#0B1220" />
+        <ellipse cx="20.5" cy="18" rx="5.5" ry="2.6" fill="#62A8FF" opacity="0.75" />
+        <ellipse cx="43.5" cy="18" rx="5.5" ry="2.6" fill="#62A8FF" opacity="0.75" />
+        <rect x="25" y="22" width="14" height="7" rx="3.5" fill="#8FA0BC" />
+        <rect x="15" y="44" width="11" height="6" rx="3" fill="#0B1220" />
+        <rect x="38" y="44" width="11" height="6" rx="3" fill="#0B1220" />
+        <circle cx="32" cy="10" r="2.5" fill={c.gold} />
+      </>
+    )}
+  />
+);
+
+/* ---------- Плеер «Электроника» ---------- */
+const PlayerArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <path d="M47 14 58 5" stroke="#8FA0BC" stroke-width="2" stroke-linecap="round" />
+        <circle cx="58" cy="5" r="2" fill="#8FA0BC" />
+        <rect x="12" y="14" width="40" height="40" rx="8" fill={c.steel} />
+        <circle cx="23" cy="27" r="2" fill="#C9D4E4" />
+        <circle cx="30" cy="27" r="2" fill="#C9D4E4" />
+        <circle cx="37" cy="27" r="2" fill="#C9D4E4" />
+        <circle cx="23" cy="34" r="2" fill="#C9D4E4" />
+        <circle cx="30" cy="34" r="2" fill="#C9D4E4" />
+        <circle cx="37" cy="34" r="2" fill="#C9D4E4" />
+        <circle cx="45" cy="30" r="7" fill={c.gold} />
+        <circle cx="45" cy="30" r="2" fill="#202C42" />
+        <rect x="19" y="44" width="9" height="5" rx="2" fill="#E9E4D4" />
+        <rect x="31" y="44" width="9" height="5" rx="2" fill="#E9E4D4" />
+        <rect x="26" y="8" width="12" height="4" rx="2" fill="#3D4E6E" />
+      </>
+    )}
+  />
+);
+
+/* ---------- Автомобили ---------- */
+function CarArt(props: { body: string; dark: string }) {
+  return (p: ArtProps) => (
+    <Frame
+      {...p}
+      render={() => (
+        <>
+          <path d="M12 33c1.6-3 4.5-4.6 8-5l5.5-8.5C27 17.4 29.3 16 32 16h10c2.7 0 5 1.4 6.5 3.5L54 28c4.5 1 6 3.4 6 6v8a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3v-5c0-1.8 2-3.4 6-4Z" fill={props.body} />
+          <path d="M28 20h6v8H22.5Z" fill={props.dark} />
+          <path d="M37 20h5.5L48 28h-11Z" fill={props.dark} />
+          <rect x="8" y="36" width="50" height="2.4" rx="1.2" fill="#C9D4E4" opacity="0.85" />
+          <circle cx="17" cy="47" r="7" fill="#0B0F16" />
+          <circle cx="17" cy="47" r="3" fill="#9AA7BC" />
+          <circle cx="47" cy="47" r="7" fill="#0B0F16" />
+          <circle cx="47" cy="47" r="3" fill="#9AA7BC" />
+          <rect x="55" y="30" width="6" height="3.4" rx="1.7" fill="#F0D9A8" />
+          <rect x="3" y="30" width="6" height="3.4" rx="1.7" fill="#FF6C81" />
+        </>
+      )}
+    />
+  );
+}
+
+/* ---------- Коллекционные карточки ---------- */
+function makeCard(
+  frame: (c: ArtPalette) => string,
+  content: (c: ArtPalette) => JSX.Element,
+): ArtComp {
+  return (p: ArtProps) => (
+    <Frame
+      {...p}
+      render={(c) => {
+        const f = frame(c);
+        return (
+          <>
+            <rect x="14" y="5" width="36" height="54" rx="5" fill="#0C1425" stroke={f} stroke-width="1.8" />
+            <rect x="17" y="8" width="30" height="48" rx="3.5" fill="none" stroke={f} stroke-width="0.8" opacity="0.55" />
+            {content(c)}
+          </>
+        );
+      }}
+    />
+  );
+}
+
+const ArcticCardArt = makeCard(
+  () => '#62A8FF',
+  (c) => {
+    const bgId = `${c.uid}-arc`;
+    return (
+      <>
+        <defs>
+          <linearGradient id={bgId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1B3350" />
+            <stop offset="1" stop-color="#0C1830" />
+          </linearGradient>
+        </defs>
+        <rect x="17" y="8" width="30" height="48" rx="3.5" fill={`url(#${bgId})`} />
+        <path d="M17 44 L26 32 L32 39 L39 30 L47 41 V56 H17 Z" fill="#DCE8F5" opacity="0.9" />
+        <path d="M17 51 L24 43 L31 49 L39 42 L47 50 V56 H17 Z" fill="#9FB9D8" />
+        <path d="m32 15 1.4 3.4 3.6.5-2.7 2.4.8 3.5-3.1-1.7-3.1 1.7.8-3.5-2.7-2.4 3.6-.5Z" fill="#F4E3BC" />
+        <circle cx="22" cy="22" r="1" fill="#DCE8F5" />
+        <circle cx="42" cy="18" r="1" fill="#DCE8F5" />
+        <circle cx="40" cy="27" r="0.9" fill="#DCE8F5" />
+      </>
+    );
+  },
+);
+
+const CometCardArt = makeCard(
+  (c) => c.gold,
+  (c) => {
+    const bgId = `${c.uid}-com`;
+    return (
+      <>
+        <defs>
+          <linearGradient id={bgId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#14102B" />
+            <stop offset="1" stop-color="#0C1425" />
+          </linearGradient>
+        </defs>
+        <rect x="17" y="8" width="30" height="48" rx="3.5" fill={`url(#${bgId})`} />
+        <path d="M22 18 44 40" stroke="#F0D9A8" stroke-width="1.6" opacity="0.45" />
+        <path d="M26 20 44 38" stroke="#F0D9A8" stroke-width="2.6" opacity="0.28" />
+        <circle cx="43" cy="39" r="4" fill={c.gold} />
+        <circle cx="43" cy="39" r="1.8" fill="#F6E7C1" />
+        <circle cx="24" cy="24" r="1.1" fill="#F0D9A8" />
+        <circle cx="36" cy="30" r="0.9" fill="#F0D9A8" />
+        <circle cx="26" cy="34" r="0.9" fill="#F0D9A8" />
+        <circle cx="38" cy="48" r="0.9" fill="#F0D9A8" />
+      </>
+    );
+  },
+);
+
+const AuroraCardArt = makeCard(
+  () => '#43D99B',
+  (c) => {
+    const bgId = `${c.uid}-aur`;
+    return (
+      <>
+        <defs>
+          <linearGradient id={bgId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#0A1626" />
+            <stop offset="1" stop-color="#0D2030" />
+          </linearGradient>
+        </defs>
+        <rect x="17" y="8" width="30" height="48" rx="3.5" fill={`url(#${bgId})`} />
+        <path d="M17 30c8-6 14 2 30-8v6c-14 10-22 2-30 8Z" fill="#43D99B" opacity="0.5" />
+        <path d="M17 38c8-6 14 2 30-8v5c-14 10-22 2-30 8Z" fill="#43D99B" opacity="0.3" />
+        <path d="M17 24c8-6 14 2 30-8v5c-14 10-22 2-30 8Z" fill="#9FF0CF" opacity="0.35" />
+        <path d="M17 52 L26 42 L32 48 L39 40 L47 49 V56 H17 Z" fill="#1E3450" />
+        <circle cx="24" cy="20" r="1" fill="#EFF3F9" />
+        <circle cx="40" cy="16" r="0.9" fill="#EFF3F9" />
+        <circle cx="44" cy="24" r="0.9" fill="#EFF3F9" />
+      </>
+    );
+  },
+);
+
+/* ---------- Червонец 1976 ---------- */
+const CoinArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <circle cx="32" cy="32" r="21" fill={c.coin} />
+        <circle cx="32" cy="32" r="21" stroke="#8F6B33" stroke-width="1.6" stroke-dasharray="2 2.6" />
+        <circle cx="32" cy="32" r="15.5" stroke="#8F6B33" stroke-width="1.2" fill="none" />
+        <path d="m32 24 2.35 4.76 5.25.76-3.8 3.7.9 5.23-4.7-2.47-4.7 2.47.9-5.23-3.8-3.7 5.25-.76Z" fill="#8F6B33" />
+        <path d="M20 18a17 17 0 0 1 10-5" stroke="#F6E7C1" stroke-width="1.6" stroke-linecap="round" opacity="0.8" />
+      </>
+    )}
+  />
+);
+
+/* ---------- Колье «Аврора» ---------- */
+const PearlsArt = (p: ArtProps) => {
+  const pearls: [number, number][] = [
+    [14, 18], [17, 26], [22, 33], [28, 38], [32, 40], [36, 38], [42, 33], [47, 26], [50, 18],
+  ];
+  return (
+    <Frame
+      {...p}
+      render={(c) => (
+        <>
+          {pearls.map(([x, y]) => (
+            <>
+              <circle cx={x} cy={y} r="4.1" fill={c.pearl} />
+              <circle cx={x - 1.1} cy={y - 1.3} r="1" fill="#FFFFFF" opacity="0.9" />
+            </>
+          ))}
+          <circle cx="12" cy="15" r="2.2" fill={c.gold} />
+          <circle cx="52" cy="15" r="2.2" fill={c.gold} />
+        </>
+      )}
+    />
+  );
+};
+
+/* ---------- Компас «Вега» ---------- */
+const CompassArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <circle cx="32" cy="32" r="20" fill={c.gold} />
+        <circle cx="32" cy="32" r="15" fill="#E9E4D4" />
+        <rect x="31" y="19" width="2" height="3.6" rx="1" fill="#5C3A1E" />
+        <rect x="31" y="41.4" width="2" height="3.6" rx="1" fill="#5C3A1E" />
+        <rect x="19" y="31" width="3.6" height="2" rx="1" fill="#5C3A1E" />
+        <rect x="41.4" y="31" width="3.6" height="2" rx="1" fill="#5C3A1E" />
+        <path d="M32 30 36.5 44 32 41 27.5 44Z" fill="#E05565" />
+        <path d="M32 30 27.5 20 32 23 36.5 20Z" fill="#2A3850" />
+        <circle cx="32" cy="32" r="1.8" fill={c.gold} />
+        <circle cx="32" cy="9" r="3.4" stroke={c.gold} stroke-width="2.4" fill="none" />
+      </>
+    )}
+  />
+);
+
+/* ---------- Осколок метеорита ---------- */
+const MeteoriteArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <path d="M14 10h6M10 18h6M18 6h4" stroke="#B48CFF" stroke-width="1.8" stroke-linecap="round" opacity="0.55" />
+        <path d="M24 18 46 22l10 12-6 16-22 6-12-12Z" fill={c.steel} stroke="#B48CFF" stroke-width="1.2" />
+        <circle cx="36" cy="34" r="4.5" fill="#12192A" />
+        <circle cx="30" cy="28" r="2.8" fill="#12192A" />
+        <circle cx="46" cy="44" r="3.2" fill="#12192A" />
+        <circle cx="28" cy="24" r="2" fill="#8FA0BC" opacity="0.5" />
+      </>
+    )}
+  />
+);
+
+/* ---------- Плакат «Космос-75» ---------- */
+const PosterArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <rect x="12" y="5" width="40" height="54" rx="3" fill="#E9E4D4" />
+        <rect x="15" y="8" width="34" height="48" rx="1.5" fill="#12203A" />
+        <ellipse cx="32" cy="30" rx="14" ry="5" stroke="#8FA0BC" stroke-width="1.2" stroke-dasharray="3 3" fill="none" />
+        <path d="M32 12c3 3.6 4.4 7.6 4.4 11.4 0 4-1.5 7.4-4.4 10.6-2.9-3.2-4.4-6.6-4.4-10.6 0-3.8 1.4-7.8 4.4-11.4Z" fill="#E05565" />
+        <circle cx="32" cy="24" r="2.2" fill="#E9E4D4" />
+        <path d="M28.8 32.4 26 37l3-1ZM35.2 32.4 38 37l-3-1Z" fill="#E05565" />
+        <path d="M30.6 34.6c0 3 .6 5.4 1.4 7 .8-1.6 1.4-4 1.4-7Z" fill={c.gold} />
+        <circle cx="24" cy="16" r="1" fill="#EFF3F9" />
+        <circle cx="42" cy="20" r="1" fill="#EFF3F9" />
+        <circle cx="40" cy="42" r="1" fill="#EFF3F9" />
+        <rect x="15" y="48" width="34" height="8" rx="1.5" fill="#E05565" />
+        <path d="m32 50 1.1 2.3 2.6.4-1.9 1.8.5 2.5-2.3-1.2-2.3 1.2.5-2.5-1.9-1.8 2.6-.4Z" fill="#E9E4D4" />
+      </>
+    )}
+  />
+);
+
+/* ---------- Портфель «Дипломат» ---------- */
+const BriefcaseArt = (p: ArtProps) => (
+  <Frame
+    {...p}
+    render={(c) => (
+      <>
+        <path d="M24 20v-4a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v4" stroke="#5C3A1E" stroke-width="3.4" fill="none" />
+        <rect x="8" y="20" width="48" height="32" rx="7" fill={c.wood} />
+        <rect x="12" y="24" width="40" height="24" rx="4.5" stroke="#3A2A18" stroke-width="1.2" stroke-dasharray="3 2.4" fill="none" />
+        <path d="M32 24v24" stroke="#3A2A18" stroke-width="1.6" />
+        <rect x="26" y="32" width="4.6" height="6" rx="1.4" fill={c.gold} />
+        <rect x="33.4" y="32" width="4.6" height="6" rx="1.4" fill={c.gold} />
+        <rect x="10" y="34" width="4" height="4" rx="1.6" fill="#3A2A18" />
+        <rect x="50" y="34" width="4" height="4" rx="1.6" fill="#3A2A18" />
+      </>
+    )}
+  />
+);
+
+/* ---------- Подбор арта по названию ---------- */
+
+const BY_NAME: [RegExp, ArtComp][] = [
+  [/хронограф|секундамер|наручные/, WatchArt],
+  [/ундервуд|машинк|пишущ/, TypewriterArt],
+  [/приёмник|приемник|рекорд|радио/, RadioArt],
+  [/бинокль/, BinocularArt],
+  [/плеер|электроника/, PlayerArt],
+  [/волга|газ-21/, CarArt({ body: '#D8C9A8', dark: '#16233A' })],
+  [/победа/, CarArt({ body: '#93A5B8', dark: '#1A2536' })],
+  [/арктик/, ArcticCardArt],
+  [/галлея|комет/, CometCardArt],
+  [/сияни/, AuroraCardArt],
+  [/червонец|монет/, CoinArt],
+  [/колье|жемчуг|ожерель/, PearlsArt],
+  [/компас/, CompassArt],
+  [/метеорит|осколок/, MeteoriteArt],
+  [/плакат|космос-75/, PosterArt],
+  [/портфель|дипломат/, BriefcaseArt],
+];
+
+export function itemArt(name: string): ArtComp | undefined {
+  const n = (name ?? '').toLowerCase();
+  for (const [re, art] of BY_NAME) {
+    if (re.test(n)) return art;
+  }
+  return undefined;
+}
