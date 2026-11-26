@@ -4,7 +4,7 @@ use serde_json::json;
 use std::env;
 use teloxide::dispatching::UpdateHandler;
 use teloxide::prelude::*;
-use teloxide::types::{CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, PreCheckoutQuery, SuccessfulPayment};
+use teloxide::types::{CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, InlineQuery, PreCheckoutQuery, SuccessfulPayment};
 use tracing::{error, info};
 
 /// URL бэкенда API (из переменной окружения BOT_API_BASE_URL)
@@ -949,13 +949,37 @@ async fn handle_unknown(bot: Bot, msg: Message) -> Result<(), teloxide::RequestE
     Ok(())
 }
 
-/// Маршрутизация обычных сообщений: платежи, команды, fallback.
+/// Маршрутизация обычных сообщений: платежи, добавление в группу, команды, fallback.
 async fn message_handler(bot: Bot, msg: Message, client: Client) -> Result<(), teloxide::RequestError> {
     // Успешная оплата звёздами — начисляем CR
     let payment = msg.successful_payment().cloned();
     if let Some(payment) = payment {
         return handle_successful_payment(bot, msg, client, payment).await;
     }
+
+    // Приветствие при добавлении бота в групповой чат
+    if let Some(members) = msg.new_chat_members() {
+        let added_me = members
+            .iter()
+            .any(|u| u.is_bot && u.username.as_deref() == Some("mercanteebot"));
+        if added_me {
+            let kb = InlineKeyboardMarkup::new(vec![vec![InlineKeyboardButton::url(
+                "🎮 Открыть MERCANT",
+                "https://t.me/mercanteebot".parse().unwrap(),
+            )]]);
+            bot.send_message(
+                msg.chat.id,
+                "👋 Привет, чат! Я бот игры **MERCANT** — барахолка, кейсы, контракты ГО, мини-игры и кланы.\n\n\
+                 • Пиши `@mercanteebot` в любом чате, чтобы поделиться профилем или топом.\n\
+                 • Команда `/top` покажет рейтинг игроков прямо здесь.",
+            )
+            .reply_markup(kb)
+            .send()
+            .await?;
+            return Ok(());
+        }
+    }
+
     let text_owned = msg.text().map(|t| t.to_string());
     if let Some(text) = text_owned {
         if let Some((cmd, args)) = parse_command(text.as_str()) {
@@ -972,10 +996,106 @@ async fn message_handler(bot: Bot, msg: Message, client: Client) -> Result<(), t
                 "premium" => cmd_premium(bot, msg, client.clone()).await?,
                 "feedback" => cmd_feedback(bot, msg).await?,
                 "help" => cmd_help(bot, msg).await?,
-                _ => handle_unknown(bot, msg).await?,
+                _ => {
+                    if msg.chat.is_private() {
+                        handle_unknown(bot, msg).await?;
+                    }
+                }
             }
             return Ok(());
         }
+    }
+    Ok(())
+}
+
+/// Обработчик inline-запросов (`@mercanteebot` в любом чате).
+async fn inline_query_handler(_bot: Bot, q: InlineQuery, client: Client) -> Result<(), teloxide::RequestError> {
+    let tg_id = q.from.id.0 as i64;
+    let display_name = q
+        .from
+        .username
+        .as_deref()
+        .map(|u| format!("@{u}"))
+        .unwrap_or_else(|| q.from.first_name.clone());
+
+    let bal_url = format!("{}/auth/balance-by-telegram?telegram_id={}", api_base_url(), tg_id);
+    let prof_url = format!("{}/auth/profile-by-telegram?telegram_id={}", api_base_url(), tg_id);
+    let top_url = format!("{}/auth/leaderboard", api_base_url());
+
+    let cr = match client.get(&bal_url).send().await {
+        Ok(r) if r.status().is_success() => r.json::<BalanceResponse>().await.map(|b| b.cr).unwrap_or(0),
+        _ => 0,
+    };
+    let prof = match client.get(&prof_url).send().await {
+        Ok(r) if r.status().is_success() => r.json::<ProfileResponse>().await.ok(),
+        _ => None,
+    };
+    let top: Vec<LeaderboardEntry> = match client.get(&top_url).send().await {
+        Ok(r) if r.status().is_success() => r.json().await.unwrap_or_default(),
+        _ => Vec::new(),
+    };
+
+    let ref_link = format!("https://t.me/mercanteebot?start=ref_{}", tg_id);
+    let profile_card = if let Some(p) = prof {
+        format!(
+            "🏦 Профиль {} в MERCANT\n\n💰 Баланс: {} CR\n⭐ Уровень: {} ({} XP)\n🤝 Репутация: {}\n\nЗаходи по моей ссылке — получишь +500 CR на старт!",
+            display_name, cr, p.level, p.xp, p.rep
+        )
+    } else {
+        format!(
+            "🎮 Играю в MERCANT — барахолка, кейсы, контракты ГО и мини-игры!\n\nЗаходи по моей ссылке — получишь +500 CR на старт!"
+        )
+    };
+
+    let mut top_text = String::from("🏆 Топ-5 игроков MERCANT:\n\n");
+    for (i, e) in top.iter().take(5).enumerate() {
+        let name = e.username.as_deref().unwrap_or("Игрок");
+        top_text.push_str(&format!("{}. {} — {} CR ({} ур.)\n", i + 1, name, e.cr, e.level));
+    }
+    if top.is_empty() {
+        top_text.push_str("Пока пусто — стань первым!\n");
+    }
+
+    let results = json!([
+        {
+            "type": "article",
+            "id": format!("profile_{}", tg_id),
+            "title": "Поделиться моим профилем MERCANT",
+            "description": format!("Баланс: {} CR · +500 CR другу по твоей ссылке", cr),
+            "input_message_content": {
+                "message_text": profile_card
+            },
+            "reply_markup": {
+                "inline_keyboard": [[
+                    { "text": "🎮 Играть в MERCANT (+500 CR)", "url": ref_link }
+                ]]
+            }
+        },
+        {
+            "type": "article",
+            "id": format!("top_{}", tg_id),
+            "title": "Показать Топ-5 игроков MERCANT",
+            "description": "Живой рейтинг игроков с кнопкой входа",
+            "input_message_content": {
+                "message_text": top_text
+            },
+            "reply_markup": {
+                "inline_keyboard": [[
+                    { "text": "🚀 Открыть MERCANT", "url": ref_link }
+                ]]
+            }
+        }
+    ]);
+
+    let url = format!("https://api.telegram.org/bot{}/answerInlineQuery", bot_token());
+    let body = json!({
+        "inline_query_id": q.id,
+        "results": results,
+        "cache_time": 15,
+        "is_personal": true
+    });
+    if let Err(e) = client.post(&url).json(&body).send().await {
+        error!("answerInlineQuery ошибка: {e}");
     }
     Ok(())
 }
@@ -1011,11 +1131,14 @@ async fn main() {
         Update::filter_callback_query().endpoint(callback_handler);
     let pre_checkout_branch: UpdateHandler<teloxide::RequestError> =
         Update::filter_pre_checkout_query().endpoint(pre_checkout_handler);
+    let inline_branch: UpdateHandler<teloxide::RequestError> =
+        Update::filter_inline_query().endpoint(inline_query_handler);
 
     let schema = dptree::entry()
         .branch(message_handler)
         .branch(callback_handler)
-        .branch(pre_checkout_branch);
+        .branch(pre_checkout_branch)
+        .branch(inline_branch);
 
     Dispatcher::builder(bot, schema)
         .dependencies(dptree::deps![client])
