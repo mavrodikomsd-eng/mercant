@@ -169,17 +169,7 @@ pub async fn create_auction_handler(
 
     tx.commit().await.map_err(AppError::Database)?;
 
-    if req.announce_channel {
-        let msg = format!(
-            "🔨 Новый аукцион MERCANT!\n\nПредмет: «{}» ({})\nСтарт: {} CR · Шаг: {} CR\nДлительность: {} ч\n\nСделай ставку в Mini App → Рынок → Аукционы!",
-            item_name, item_rarity, req.start_price, req.min_step, req.duration_hours
-        );
-        let st = state.clone();
-        tokio::spawn(async move {
-            let _ = post_to_channel(&st, &msg).await;
-        });
-    }
-
+    let _ = req.announce_channel;
     info!("создан аукцион {} на «{}» от {}", auction_id, item_name, seller_id);
     get_auction(&state, auction_id).await.map(Json)
 }

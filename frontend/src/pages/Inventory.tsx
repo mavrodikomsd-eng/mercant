@@ -33,7 +33,6 @@ export default function Inventory() {
   const [price, setPrice] = createSignal('');
   const [aucStep, setAucStep] = createSignal('100');
   const [aucHours, setAucHours] = createSignal(6);
-  const [aucChannel, setAucChannel] = createSignal(true);
   const [craftRarity, setCraftRarity] = createSignal<string | null>(null);
   const [craftPick, setCraftPick] = createSignal<string[]>([]);
   const [craftWon, setCraftWon] = createSignal<{ item_name: string; rarity: string } | null>(null);
@@ -128,7 +127,7 @@ export default function Inventory() {
         start_price: sp,
         min_step: Math.max(10, st),
         duration_hours: aucHours(),
-        announce_channel: aucChannel(),
+        announce_channel: false,
       });
       toast(`«${v.item_name}» выставлен на аукцион!`);
       setSelected(null);
@@ -440,10 +439,6 @@ export default function Inventory() {
                   )}
                 </For>
               </div>
-              <label class="flex g8 small muted mb12" style={{ cursor: 'pointer' }}>
-                <input type="checkbox" checked={aucChannel()} onChange={(e) => setAucChannel(e.currentTarget.checked)} />
-                <span>Анонсировать в Telegram-канал</span>
-              </label>
               <Button variant="primary" block disabled={busy()} onClick={submitAuction}>
                 {busy() ? 'Запускаем…' : 'Запустить аукцион'}
               </Button>
