@@ -59,6 +59,7 @@ const MENU: { label: string; path: string; icon: (p: IconProps) => JSX.Element }
   { label: 'Достижения', path: '/achievements', icon: IconTrophy },
   { label: 'События', path: '/events', icon: IconSparkle },
   { label: 'Premium', path: '/premium', icon: IconGem },
+  { label: 'О проекте и стек', path: '/tech', icon: IconSparkle },
   { label: 'Настройки', path: '/settings', icon: IconSliders },
 ];
 

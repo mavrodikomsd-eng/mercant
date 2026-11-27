@@ -1448,6 +1448,34 @@ export async function upgradeClan(): Promise<{ ok: boolean; level: number }> {
   return post('/clans/upgrade', {}, initDataHeader());
 }
 
+// ---------- ТЕХНИЧЕСКАЯ ИНФОРМАЦИЯ ----------
+
+export interface LangStat {
+  name: string;
+  bytes: number;
+  pct: number;
+  color: string;
+}
+
+export interface TechInfoResponse {
+  github_url: string;
+  languages: LangStat[];
+  total_code_bytes: number;
+  stats: {
+    players: number;
+    online_now: number;
+    catalog_items: number;
+    items_in_circulation: number;
+    transactions_total: number;
+    migrations_applied: number;
+    uptime_hours: number;
+  };
+}
+
+export async function getTechInfo(): Promise<TechInfoResponse> {
+  return get<TechInfoResponse>('/tech');
+}
+
 export function reportClientError(endpoint: string, message: string, details = ''): void {
   if (IS_MOCK) return;
   let telegram_id: number | undefined;

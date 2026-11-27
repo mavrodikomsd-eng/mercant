@@ -992,6 +992,147 @@ pub async fn upgrade_clan_handler(
     Ok(Json(serde_json::json!({ "ok": true, "level": new_level })))
 }
 
+// ===================== 4. ТЕХНИЧЕСКАЯ ИНФОРМАЦИЯ И СТЕК =====================
+
+#[derive(Debug, Serialize)]
+pub struct LangStat {
+    pub name: String,
+    pub bytes: u64,
+    pub pct: f64,
+    pub color: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TechInfoResponse {
+    pub github_url: &'static str,
+    pub languages: Vec<LangStat>,
+    pub total_code_bytes: u64,
+    pub stats: TechStats,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TechStats {
+    pub players: i64,
+    pub online_now: i64,
+    pub catalog_items: i64,
+    pub items_in_circulation: i64,
+    pub transactions_total: i64,
+    pub migrations_applied: i64,
+    pub uptime_hours: f64,
+}
+
+fn scan_dir_langs(dir: &std::path::Path, acc: &mut [u64; 5]) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name();
+        let n = name.to_string_lossy();
+        if path.is_dir() {
+            if matches!(n.as_ref(), "target" | "node_modules" | "dist" | "vendor" | ".git" | ".vite") {
+                continue;
+            }
+            scan_dir_langs(&path, acc);
+        } else if let Ok(meta) = entry.metadata() {
+            let sz = meta.len();
+            match path.extension().and_then(|e| e.to_str()) {
+                Some("rs") => acc[0] += sz,
+                Some("ts") | Some("tsx") => acc[1] += sz,
+                Some("css") => acc[2] += sz,
+                Some("sql") => acc[3] += sz,
+                Some("html") => acc[4] += sz,
+                _ => {}
+            }
+        }
+    }
+}
+
+pub async fn tech_info_handler(
+    State(state): State<AppState>,
+) -> Result<Json<TechInfoResponse>, AppError> {
+    let mut acc = [0u64; 5];
+    for sub in ["backend", "bot", "frontend/src", "frontend/index.html"] {
+        let p = std::path::Path::new(sub);
+        if p.is_dir() {
+            scan_dir_langs(p, &mut acc);
+        } else if p.is_file() {
+            if let Ok(m) = std::fs::metadata(p) {
+                acc[4] += m.len();
+            }
+        }
+    }
+    let total: u64 = acc.iter().sum();
+    let defs = [
+        ("Rust", "#DEA584", acc[0]),
+        ("TypeScript", "#3178C6", acc[1]),
+        ("CSS", "#9B59B6", acc[2]),
+        ("SQL / PLpgSQL", "#336791", acc[3]),
+        ("HTML", "#E34C26", acc[4]),
+    ];
+    let mut languages: Vec<LangStat> = defs
+        .into_iter()
+        .filter(|(_, _, b)| *b > 0)
+        .map(|(name, color, bytes)| LangStat {
+            name: name.to_string(),
+            bytes,
+            pct: if total > 0 {
+                ((bytes as f64 / total as f64) * 1000.0).round() / 10.0
+            } else {
+                0.0
+            },
+            color,
+        })
+        .collect();
+    languages.sort_by(|a, b| b.bytes.cmp(&a.bytes));
+
+    let players: i64 = sqlx::query_scalar("SELECT count(*) FROM users WHERE is_bot = false")
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
+    let online_now: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM users WHERE is_bot = false AND last_seen_at > now() - interval '5 minutes'",
+    )
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(0);
+    let catalog_items: i64 = sqlx::query_scalar("SELECT count(*) FROM items WHERE is_active = true")
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
+    let items_in_circulation: i64 = sqlx::query_scalar("SELECT count(*) FROM item_instances")
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
+    let transactions_total: i64 = sqlx::query_scalar("SELECT count(*) FROM transactions")
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
+    let migrations_applied: i64 = sqlx::query_scalar("SELECT count(*) FROM _sqlx_migrations")
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or(0);
+
+    let uptime_hours = std::fs::read_to_string("/proc/uptime")
+        .ok()
+        .and_then(|s| s.split_whitespace().next().and_then(|v| v.parse::<f64>().ok()))
+        .map(|sec| (sec / 360.0).round() / 10.0)
+        .unwrap_or(0.0);
+
+    Ok(Json(TechInfoResponse {
+        github_url: "https://github.com/mavrodikomsd-eng",
+        languages,
+        total_code_bytes: total,
+        stats: TechStats {
+            players,
+            online_now,
+            catalog_items,
+            items_in_circulation,
+            transactions_total,
+            migrations_applied,
+            uptime_hours,
+        },
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

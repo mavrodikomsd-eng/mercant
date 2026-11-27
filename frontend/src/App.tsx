@@ -54,6 +54,8 @@ const TITLES: Record<string, { title: string; back?: boolean }> = {
   '/contracts': { title: 'Контракты', back: true },
   '/clans': { title: 'Кланы', back: true },
   '/catalog': { title: 'Каталог предметов', back: true },
+  '/tech': { title: 'О проекте и стек', back: true },
+  '/about': { title: 'О проекте и стек', back: true },
   '/transactions': { title: 'История операций', back: true },
   '/admin': { title: 'Админ-панель', back: true },
 };
@@ -85,6 +87,7 @@ function Screen(props: { path: string }) {
       <Match when={props.path === '/contracts'}><Contracts /></Match>
       <Match when={props.path === '/clans'}><Clans /></Match>
       <Match when={props.path === '/catalog'}><Catalog /></Match>
+      <Match when={props.path === '/tech' || props.path === '/about'}><About /></Match>
       <Match when={props.path === '/transactions'}><Transactions /></Match>
       <Match when={props.path === '/admin'}><Admin /></Match>
     </Switch>

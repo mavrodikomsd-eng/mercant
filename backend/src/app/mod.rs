@@ -206,6 +206,7 @@ pub fn routes() -> Router<AppState> {
         .route("/clans/leave", post(features::leave_clan_handler))
         .route("/clans/donate", post(features::donate_clan_handler))
         .route("/clans/upgrade", post(features::upgrade_clan_handler))
+        .route("/tech", get(features::tech_info_handler))
         .route("/rewards/referral", post(referrals::claim_referral_handler).get(referrals::referral_stats_handler))
         // Предприятия
         .route(

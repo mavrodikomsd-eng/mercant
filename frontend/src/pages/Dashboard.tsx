@@ -334,6 +334,7 @@ export default function Dashboard() {
         <button class="chip" onClick={() => go('/casino')}><IconDice size={14} /> Казино</button>
         <button class="chip" onClick={() => go('/quests')}><IconTarget size={14} /> Задания</button>
         <button class="chip" onClick={() => go('/achievements')}><IconTrophy size={14} /> Достижения</button>
+        <button class="chip" onClick={() => go('/tech')}><IconSparkle size={14} /> Стек / Инфо</button>
         <button class="chip" onClick={() => go('/premium')}><IconGem size={14} /> Premium</button>
       </div>
 
