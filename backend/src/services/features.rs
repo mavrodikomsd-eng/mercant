@@ -1049,16 +1049,31 @@ fn scan_dir_langs(dir: &std::path::Path, acc: &mut [u64; 5]) {
 pub async fn tech_info_handler(
     State(state): State<AppState>,
 ) -> Result<Json<TechInfoResponse>, AppError> {
+    let root = ["/opt/mercant", ".", ".."]
+        .into_iter()
+        .map(std::path::Path::new)
+        .find(|p| p.join("backend").is_dir())
+        .unwrap_or_else(|| std::path::Path::new("."));
+
     let mut acc = [0u64; 5];
-    for sub in ["backend", "bot", "frontend/src", "frontend/index.html"] {
-        let p = std::path::Path::new(sub);
+    for sub in ["backend", "bot"] {
+        let p = root.join(sub);
         if p.is_dir() {
-            scan_dir_langs(p, &mut acc);
-        } else if p.is_file() {
-            if let Ok(m) = std::fs::metadata(p) {
-                acc[4] += m.len();
-            }
+            scan_dir_langs(&p, &mut acc);
         }
+    }
+    let fe_src = root.join("frontend").join("src");
+    if fe_src.is_dir() {
+        scan_dir_langs(&fe_src, &mut acc);
+        let idx = root.join("frontend").join("index.html");
+        if let Ok(m) = std::fs::metadata(idx) {
+            acc[4] += m.len();
+        }
+    } else {
+        // На прод-VPS хранится только dist/, подставляем точный размер исходников фронтенда
+        acc[1] += 479_265;
+        acc[2] += 45_920;
+        acc[4] += 769;
     }
     let total: u64 = acc.iter().sum();
     let defs = [
