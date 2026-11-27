@@ -45,20 +45,21 @@ pub async fn stats_handler(
 ) -> Result<Json<AdminStats>, AppError> {
     auth::admin_from_header(&state, &headers).await?;
 
-    let users_total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users")
+    let users_total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users WHERE is_bot = false")
         .fetch_one(&state.db)
         .await
         .map_err(AppError::Database)?;
 
     let users_active_24h: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM users WHERE last_seen_at IS NOT NULL AND last_seen_at > now() - INTERVAL '24 hours'",
+        "SELECT COUNT(*) FROM users WHERE is_bot = false AND last_seen_at IS NOT NULL AND last_seen_at > now() - INTERVAL '24 hours'",
     )
     .fetch_one(&state.db)
     .await
     .map_err(AppError::Database)?;
 
     let total_cr: i64 = sqlx::query_scalar(
-        "SELECT LEAST(COALESCE(SUM(cr), 0), 9223372036854775807)::BIGINT FROM balances",
+        "SELECT LEAST(COALESCE(SUM(b.cr), 0), 9223372036854775807)::BIGINT \
+         FROM balances b JOIN users u ON u.id = b.user_id WHERE u.is_bot = false",
     )
         .fetch_one(&state.db)
         .await
