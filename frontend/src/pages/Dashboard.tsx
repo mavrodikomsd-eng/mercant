@@ -1,5 +1,5 @@
 import { createSignal, For, onMount, Show } from 'solid-js';
-import { Button, Card, Section, Sheet, Ring, ProgressBar } from '../components';
+import { Button, Card, DropReveal, Section, Sheet, Ring, ProgressBar } from '../components';
 import { CountUp } from '../components';
 import { go } from '../lib/nav';
 import { useUserStore } from '../stores/user';
@@ -84,6 +84,7 @@ export default function Dashboard() {
   const [dailyReady, setDailyReady] = createSignal<boolean | null>(null);
   const [dailyNext, setDailyNext] = createSignal<string | null>(null);
   const [busyDaily, setBusyDaily] = createSignal(false);
+  const [dailyWon, setDailyWon] = createSignal<{ item_name: string; rarity: string } | null>(null);
   const [streak, setStreak] = createSignal<StreakStatus | null>(null);
   const [busyStreak, setBusyStreak] = createSignal(false);
   const [promoOpen, setPromoOpen] = createSignal(false);
@@ -132,7 +133,7 @@ export default function Dashboard() {
     setBusyDaily(true);
     try {
       const r = await claimDaily(user().id);
-      toast(`Ежедневный дроп: «${r.item_name}» — забери в инвентаре`);
+      setDailyWon({ item_name: r.item_name, rarity: r.rarity });
       setDailyReady(false);
       setDailyNext(r.next_claim_at);
       wallet.refresh();
@@ -485,6 +486,13 @@ export default function Dashboard() {
           К розыгрышам и каналу
         </Button>
       </Sheet>
+
+      <DropReveal
+        open={!!dailyWon()}
+        title="Ежедневный дроп!"
+        item={dailyWon() ? { name: dailyWon()!.item_name, rarity: dailyWon()!.rarity } : null}
+        onClose={() => setDailyWon(null)}
+      />
     </div>
   );
 }

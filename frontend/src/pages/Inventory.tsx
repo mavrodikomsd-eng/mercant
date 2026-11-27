@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
-import { Button, Card, EmptyState, ErrorState, ItemGlyph, ItemTile, Sheet } from '../components';
+import { Button, Card, DropReveal, EmptyState, ErrorState, ItemGlyph, ItemTile, Sheet } from '../components';
 import { cancelListing, craftItems, createAuction, createListing, getInventory, sellToNpc, smeltDuplicates, toggleItemLock, type InventoryItem } from '../lib/api';
 import { useUserStore } from '../stores/user';
 import { useWallet } from '../stores/wallet';
@@ -36,6 +36,7 @@ export default function Inventory() {
   const [aucChannel, setAucChannel] = createSignal(true);
   const [craftRarity, setCraftRarity] = createSignal<string | null>(null);
   const [craftPick, setCraftPick] = createSignal<string[]>([]);
+  const [craftWon, setCraftWon] = createSignal<{ item_name: string; rarity: string } | null>(null);
   const [busy, setBusy] = createSignal(false);
   const { user } = useUserStore();
   const wallet = useWallet();
@@ -104,9 +105,9 @@ export default function Inventory() {
     setBusy(true);
     try {
       const r = await craftItems(ids);
-      toast(`Синтез удался! Получен «${r.item_name}» (${rarityLabel(r.rarity)})`, 'ok');
       wallet.set(r.balance_after);
       setCraftRarity(null);
+      setCraftWon({ item_name: r.item_name, rarity: r.rarity });
       load();
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Синтез не удался', 'err');
@@ -495,6 +496,13 @@ export default function Inventory() {
           }}
         </Show>
       </Sheet>
+
+      <DropReveal
+        open={!!craftWon()}
+        title="Синтез удался!"
+        item={craftWon() ? { name: craftWon()!.item_name, rarity: craftWon()!.rarity } : null}
+        onClose={() => setCraftWon(null)}
+      />
     </div>
   );
 }

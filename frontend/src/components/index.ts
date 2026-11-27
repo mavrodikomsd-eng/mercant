@@ -14,3 +14,4 @@ export { TopBar } from './TopBar';
 export { TabBar } from './TabBar';
 export { ItemTile } from './ItemTile';
 export { ItemGlyph } from './ItemGlyph';
+export { DropReveal, type DropRevealItem } from './DropReveal';

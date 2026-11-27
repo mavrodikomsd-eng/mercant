@@ -1805,3 +1805,50 @@ a {
   0% { opacity: 1; transform: translateY(0) rotate(0deg); }
   100% { opacity: 0; transform: translateY(240px) rotate(420deg); }
 }
+
+/* ---------- Общая красочность: редкости, фон и анимации карточек ---------- */
+
+.bg-glow {
+  background:
+    radial-gradient(64% 38% at 85% -6%, rgba(255, 181, 69, 0.14), transparent 62%),
+    radial-gradient(56% 42% at 6% 102%, rgba(98, 168, 255, 0.12), transparent 62%),
+    radial-gradient(45% 32% at 50% 45%, rgba(180, 140, 255, 0.06), transparent 70%),
+    var(--bg);
+}
+
+.r-uncommon .tile, .tile.r-uncommon {
+  border-color: color-mix(in srgb, var(--r-uncommon) 28%, transparent);
+}
+.r-rare .tile, .tile.r-rare {
+  border-color: color-mix(in srgb, var(--r-rare) 32%, transparent);
+  box-shadow: 0 0 22px -12px color-mix(in srgb, var(--r-rare) 50%, transparent);
+}
+.r-epic .tile, .tile.r-epic {
+  border-color: color-mix(in srgb, var(--r-epic) 38%, transparent);
+  box-shadow: 0 0 26px -10px color-mix(in srgb, var(--r-epic) 55%, transparent);
+}
+.r-epic .tile-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(180, 140, 255, 0.16) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: glide 4.6s var(--ease) infinite;
+}
+
+.qa {
+  transition: transform 0.14s var(--ease), border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.qa:active {
+  transform: scale(0.96);
+}
+.qa .ico {
+  transition: transform 0.2s var(--ease);
+}
+.qa:active .ico {
+  transform: scale(1.12);
+}
+
+.card-hero {
+  box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
