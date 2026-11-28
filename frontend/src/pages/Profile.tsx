@@ -389,6 +389,18 @@ export default function Profile() {
           </button>
         </Card>
       </Show>
+      <Card hero class="card-tight mb12">
+        <button class="menu-row" onClick={() => go('/premium')}>
+          <span class="ico" style={{ color: 'var(--gold)' }}><IconGem size={17} /></span>
+          <span class="grow" style={{ 'font-weight': 700, 'font-size': '13.5px' }}>
+            Поддержать проект ⭐
+          </span>
+          <span class="small dim" style={{ 'margin-right': '4px' }}>Stars и Premium</span>
+          <span style={{ color: 'var(--gold)', display: 'grid' }}>
+            <IconChevronRight size={16} />
+          </span>
+        </button>
+      </Card>
       <Card class="card-tight">
         <For each={MENU}>
           {(m) => {

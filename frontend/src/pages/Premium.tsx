@@ -1,7 +1,14 @@
 import { createSignal, For, onMount, Show } from 'solid-js';
 import { Button, Card } from '../components';
-import { getMyStarsDiscount, getPremiumStatus, type ActiveStarsDiscount, type PremiumStatus } from '../lib/api';
+import {
+  createSupportInvoice,
+  getMyStarsDiscount,
+  getPremiumStatus,
+  type ActiveStarsDiscount,
+  type PremiumStatus,
+} from '../lib/api';
 import { IconCheck, IconGem } from '../lib/icons';
+import { toast } from '../stores/toast';
 
 const PERKS = [
   'Корона рядом с ником в топе коллекционеров',
@@ -18,8 +25,9 @@ const PLANS = [
   { code: 'life', name: 'Навсегда', stars: 9990, period: 'разовый платёж', featured: false, note: 'Premium без ограничений по времени' },
 ];
 
-function openBuy(code: string) {
-  const url = `https://t.me/${BOT_USERNAME}?start=premium_${code}`;
+const SUPPORT_AMOUNTS = [15, 50, 100, 250, 500];
+
+function openTgUrl(url: string) {
   const wa = (window as unknown as { Telegram?: { WebApp?: { openTelegramLink?: (u: string) => void } } })
     .Telegram?.WebApp;
   if (wa?.openTelegramLink) {
@@ -29,10 +37,51 @@ function openBuy(code: string) {
   }
 }
 
+function openBuy(code: string) {
+  openTgUrl(`https://t.me/${BOT_USERNAME}?start=premium_${code}`);
+}
+
 /** Premium за звёзды Telegram: покупка через бота, активация сразу после оплаты. */
 export default function Premium() {
   const [status, setStatus] = createSignal<PremiumStatus | null>(null);
   const [discount, setDiscount] = createSignal<ActiveStarsDiscount | null>(null);
+  const [busySupport, setBusySupport] = createSignal<number | null>(null);
+
+  const supportProject = async (stars: number) => {
+    if (busySupport() !== null) return;
+    setBusySupport(stars);
+    try {
+      const wa = (
+        window as unknown as {
+          Telegram?: {
+            WebApp?: {
+              openInvoice?: (url: string, cb?: (status: string) => void) => void;
+            };
+          };
+        }
+      ).Telegram?.WebApp;
+
+      if (wa?.openInvoice) {
+        const { invoice_link } = await createSupportInvoice(stars);
+        if (invoice_link) {
+          wa.openInvoice(invoice_link, (st) => {
+            setBusySupport(null);
+            if (st === 'paid') {
+              toast(`Спасибо за поддержку проекта (${stars}⭐)! 💖`, 'ok');
+            } else if (st === 'failed') {
+              toast('Оплата не прошла. Попробуй позже.', 'err');
+            }
+          });
+          return;
+        }
+      }
+      openTgUrl(`https://t.me/${BOT_USERNAME}?start=support_${stars}`);
+    } catch {
+      openTgUrl(`https://t.me/${BOT_USERNAME}?start=support_${stars}`);
+    } finally {
+      setBusySupport(null);
+    }
+  };
 
   onMount(() => {
     getPremiumStatus().then(setStatus).catch(() => setStatus(null));
@@ -144,8 +193,32 @@ export default function Premium() {
         </For>
       </div>
 
+      <div class="sec">
+        <h2>Поддержать проект</h2>
+      </div>
+      <Card tight class="pop">
+        <div class="small muted mb12" style={{ 'line-height': 1.45 }}>
+          Добровольный донат звёздами Telegram — помогает оплачивать сервер и развивать игру без рекламы и pay-to-win.
+        </div>
+        <div class="flex g8" style={{ 'flex-wrap': 'wrap' }}>
+          <For each={SUPPORT_AMOUNTS}>
+            {(s) => (
+              <Button
+                variant={s === 100 ? 'primary' : 'soft'}
+                size="sm"
+                loading={busySupport() === s}
+                disabled={busySupport() !== null}
+                onClick={() => supportProject(s)}
+              >
+                {s}⭐
+              </Button>
+            )}
+          </For>
+        </div>
+      </Card>
+
       <div class="small dim center mt16" style={{ 'line-height': 1.5 }}>
-        Оплата через Telegram Stars. Premium не влияет на шансы предметов и не даёт игровых денег.
+        Оплата через Telegram Stars. Premium и поддержка не влияют на шансы предметов и не дают игровых преимуществ.
       </div>
     </div>
   );

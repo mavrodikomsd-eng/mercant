@@ -188,6 +188,7 @@ pub fn routes() -> Router<AppState> {
         .route("/profile/showcase", get(profile::showcase_get_handler).post(profile::showcase_set_handler))
         .route("/premium/activate-by-telegram", post(premium::activate_by_telegram_handler))
         .route("/premium/status", get(premium::status_handler))
+        .route("/support/invoice", post(premium::create_support_invoice_handler))
         .route("/players", get(profile::search_players_handler))
         .route("/players/:username", get(profile::player_profile_handler))
         .route("/inventory/smelt", post(items::smelt_duplicates_handler))

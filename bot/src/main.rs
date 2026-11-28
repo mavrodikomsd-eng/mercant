@@ -183,6 +183,23 @@ async fn cmd_start(bot: Bot, msg: Message, args: &str, client: Client) -> Result
     if args.trim() == "topup" {
         return topup_menu(bot, msg.chat.id, &client, my_tg).await;
     }
+    // Deep-link из Mini App: /start support_<stars> → счёт на добровольную поддержку
+    if let Some(stars_str) = args.trim().strip_prefix("support_") {
+        if let Ok(stars) = stars_str.parse::<i64>() {
+            if (1..=10_000).contains(&stars) {
+                send_invoice(
+                    &bot,
+                    msg.chat.id,
+                    "Поддержка проекта MERCANT",
+                    &format!("Добровольная поддержка развития игры и сервера ({}⭐)", stars),
+                    &format!("support:{}", stars),
+                    stars,
+                )
+                .await;
+                return Ok(());
+            }
+        }
+    }
     // Deep-link из Mini App: /start premium_month|premium_year|premium_life → сразу счёт
     for (code, stars, label) in PREMIUM_PLANS {
         if args.trim() == format!("premium_{}", code) {
@@ -440,6 +457,18 @@ async fn handle_successful_payment(
         Some((b, r)) => (b, Some(r.to_string())),
         None => (payment.invoice_payload.as_str(), None),
     };
+
+    // Добровольная поддержка проекта: payload support:...
+    if base_payload.starts_with("support:") {
+        info!("получена поддержка проекта: {}⭐ от {} (charge {})", stars, telegram_id, charge_id);
+        bot.send_message(
+            msg.chat.id,
+            format!("💖 Спасибо за поддержку MERCANT ({}⭐)! Твой вклад помогает развивать игру и сервер.", stars),
+        )
+        .send()
+        .await?;
+        return Ok(());
+    }
 
     // Premium-платёж: payload premium:<plan>
     if let Some(plan) = base_payload.strip_prefix("premium:") {

@@ -152,3 +152,69 @@ pub async fn status_handler(
         until: row.filter(|t| *t > Utc::now()).map(|t| t.to_rfc3339()),
     }))
 }
+
+/// Запрос POST /support/invoice — создание счёта Telegram Stars на добровольную поддержку проекта.
+#[derive(Debug, Deserialize)]
+pub struct SupportInvoiceRequest {
+    pub stars: i64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SupportInvoiceResponse {
+    pub invoice_link: String,
+}
+
+/// POST /support/invoice — создаёт ссылку на счёт Telegram Stars (`XTR`) для `WebApp.openInvoice`.
+pub async fn create_support_invoice_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<SupportInvoiceRequest>,
+) -> Result<Json<SupportInvoiceResponse>, AppError> {
+    let user_id = auth::user_from_header(&state, &headers).await?;
+    if !(1..=10_000).contains(&req.stars) {
+        return Err(AppError::BadRequest(
+            "сумма поддержки должна быть от 1 до 10 000 ⭐".to_string(),
+        ));
+    }
+    let token = std::env::var("TELEGRAM_BOT_TOKEN").unwrap_or_default();
+    if token.is_empty() {
+        return Err(AppError::Internal(
+            "TELEGRAM_BOT_TOKEN не задан".to_string(),
+        ));
+    }
+
+    let url = format!("https://api.telegram.org/bot{}/createInvoiceLink", token);
+    let body = serde_json::json!({
+        "title": "Поддержка проекта MERCANT",
+        "description": format!("Добровольная поддержка развития игры и сервера ({}⭐)", req.stars),
+        "payload": format!("support:{}:{}", user_id, req.stars),
+        "currency": "XTR",
+        "prices": [{ "label": format!("Поддержка {}⭐", req.stars), "amount": req.stars }],
+    });
+
+    let resp = reqwest::Client::new()
+        .post(&url)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| AppError::Internal(format!("ошибка Telegram API: {e}")))?;
+
+    let v: serde_json::Value = resp
+        .json()
+        .await
+        .map_err(|e| AppError::Internal(format!("ответ Telegram API: {e}")))?;
+
+    let invoice_link = v
+        .get("result")
+        .and_then(|r| r.as_str())
+        .map(str::to_string)
+        .ok_or_else(|| {
+            let desc = v
+                .get("description")
+                .and_then(|d| d.as_str())
+                .unwrap_or("не удалось создать счёт");
+            AppError::Internal(format!("Telegram createInvoiceLink: {desc}"))
+        })?;
+
+    Ok(Json(SupportInvoiceResponse { invoice_link }))
+}

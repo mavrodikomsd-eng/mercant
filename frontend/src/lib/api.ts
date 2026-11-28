@@ -940,6 +940,12 @@ export async function getPremiumStatus(): Promise<PremiumStatus> {
   return get<PremiumStatus>('/premium/status', initDataHeader());
 }
 
+/** Создать счёт Telegram Stars для добровольной поддержки проекта. */
+export async function createSupportInvoice(stars: number): Promise<{ invoice_link: string }> {
+  if (IS_MOCK) return { invoice_link: '' };
+  return post<{ invoice_link: string }>('/support/invoice', { stars }, initDataHeader());
+}
+
 // ---------- ПРОМОКОДЫ И РОЗЫГРЫШИ ----------
 
 export interface ChannelInfo {
