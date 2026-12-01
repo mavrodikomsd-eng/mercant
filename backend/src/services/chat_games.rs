@@ -516,7 +516,7 @@ pub async fn chat_steal_handler(
 pub struct ChatFlexResult {
     pub balance: i64,
     pub level: i32,
-    pub rep: i32,
+    pub rep: i64,
     pub is_premium: bool,
     pub items_count: i64,
     pub top_item_name: Option<String>,
@@ -539,8 +539,8 @@ pub async fn chat_flex_handler(
         .await
         .map_err(AppError::Database)?;
 
-    let prof: (i32, i32, bool) = sqlx::query_as(
-        "SELECT (1 + COALESCE(xp, 0) / 100)::INTEGER, COALESCE(rep, 0), (premium_until IS NOT NULL AND premium_until > now()) \
+    let prof: (i32, i64, bool) = sqlx::query_as(
+        "SELECT (1 + COALESCE(xp, 0) / 100)::INTEGER, COALESCE(rep, 0)::BIGINT, (premium_until IS NOT NULL AND premium_until > now()) \
          FROM user_profiles WHERE user_id = $1",
     )
     .bind(user_id)
