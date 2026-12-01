@@ -7,6 +7,7 @@ pub mod bugreports;
 pub mod balances;
 pub mod businesses;
 pub mod casino;
+pub mod chat_games;
 pub mod collections;
 pub mod items;
 pub mod marketplace;

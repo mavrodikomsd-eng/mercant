@@ -23,6 +23,11 @@ fn bot_token() -> String {
 
 /// Список команд бота с описаниями на русском языке.
 const COMMANDS_DESCRIPTIONS: &str = "\
+/drop — Бесплатный чат-дроп (КД 30 мин)\n\
+/duel [ставка] — Дуэль на CR (ответом или в чат)\n\
+/steal — Попытаться стащить CR (ответом на сообщение)\n\
+/flex — Показать лучший предмет и баланс в чате\n\
+/top — Таблица лидеров и рейтинги\n\
 /start — Начать работу с ботом и зарегистрироваться\n\
 /balance — Показать баланс CR\n\
 /inventory — Показать инвентарь предметов\n\
@@ -30,11 +35,10 @@ const COMMANDS_DESCRIPTIONS: &str = "\
 /profile — Показать профиль игрока\n\
 /streak — Собрать награду за стрик входов\n\
 /promo — Активировать промокод\n\
-/top — Таблица лидеров и рейтинги\n\
 /topup — Пополнить баланс звёздами\n\
 /premium — Premium за звёзды: корона в топе\n\
 /feedback — Отправить обратную связь\n\
-/help — Помощь и список команды";
+/help — Помощь и список команд";
 
 /// Пакеты пополнения: (звёзды, CR с бонусом, подпись кнопки).
 const TOPUP_PACKAGES: [(i64, i64, &str); 4] = [
@@ -376,14 +380,369 @@ async fn send_invoice(bot: &Bot, chat_id: ChatId, title: &str, description: &str
     }
 }
 
-/// Обработчик инлайн-кнопки пакета: отправляем счёт.
+fn display_tg_user(u: &teloxide::types::User) -> String {
+    u.username
+        .as_deref()
+        .map(|un| format!("@{un}"))
+        .unwrap_or_else(|| u.first_name.clone())
+}
+
+fn tg_actor_json(u: &teloxide::types::User) -> serde_json::Value {
+    json!({
+        "telegram_id": u.id.0 as i64,
+        "username": u.username,
+        "first_name": u.first_name,
+    })
+}
+
+fn rarity_badge(r: &str) -> &'static str {
+    match r {
+        "mythic" => "🔴 Мифик",
+        "legendary" => "🟠 Легендарный",
+        "epic" => "🟣 Эпический",
+        "rare" => "🔵 Редкий",
+        "uncommon" => "🟢 Необычный",
+        _ => "⚪ Обычный",
+    }
+}
+
+async fn answer_cb_alert(client: &Client, callback_id: &str, text: Option<&str>) {
+    let url = format!("https://api.telegram.org/bot{}/answerCallbackQuery", bot_token());
+    let body = match text {
+        Some(t) => json!({ "callback_query_id": callback_id, "text": t, "show_alert": true }),
+        None => json!({ "callback_query_id": callback_id }),
+    };
+    let _ = client.post(&url).json(&body).send().await;
+}
+
+/// Обработчик чат-дропа (/drop или кнопка "Крутануть тоже"). Возвращает None при успехе, Some(alert) при КД.
+async fn run_chat_drop(
+    bot: &Bot,
+    chat_id: ChatId,
+    user: &teloxide::types::User,
+    client: &Client,
+    from_callback: bool,
+) -> Option<String> {
+    let url = format!("{}/chat/drop", api_base_url());
+    let resp = client
+        .post(&url)
+        .header("X-Service-Key", service_key())
+        .json(&tg_actor_json(user))
+        .send()
+        .await;
+
+    let v: serde_json::Value = match resp {
+        Ok(r) if r.status().is_success() => r.json().await.unwrap_or_default(),
+        Ok(r) => {
+            let msg = format!("Ошибка дропа ({})", r.status());
+            if from_callback {
+                return Some(msg);
+            }
+            let _ = bot.send_message(chat_id, msg).send().await;
+            return None;
+        }
+        Err(_) => return Some("Сервер временно недоступен.".to_string()),
+    };
+
+    let ok = v.get("ok").and_then(|x| x.as_bool()).unwrap_or(false);
+    let who = display_tg_user(user);
+    if !ok {
+        let sec = v.get("cooldown_sec").and_then(|x| x.as_i64()).unwrap_or(60);
+        let mins = (sec + 59) / 60;
+        let msg = format!("⏳ {}, следующий чат-дроп будет доступен через {} мин.", who, mins);
+        if from_callback {
+            return Some(msg);
+        }
+        let _ = bot.send_message(chat_id, msg).send().await;
+        return None;
+    }
+
+    let kind = v.get("kind").and_then(|x| x.as_str()).unwrap_or("cr");
+    let bal = v.get("balance").and_then(|x| x.as_i64()).unwrap_or(0);
+    let is_new = v.get("is_new").and_then(|x| x.as_bool()).unwrap_or(false);
+    let welcome = if is_new {
+        "\n🎉 Добро пожаловать в MERCANT! Стартовый бонус +1500 CR уже на счету."
+    } else {
+        ""
+    };
+
+    let text = if kind == "item" {
+        let name = v.get("item_name").and_then(|x| x.as_str()).unwrap_or("Предмет");
+        let rar = v.get("item_rarity").and_then(|x| x.as_str()).unwrap_or("common");
+        let price = v.get("item_price").and_then(|x| x.as_i64()).unwrap_or(0);
+        format!(
+            "🎁 {} открыл чат-дроп и выбил предмет!\n\n📦 {} ({})\n💵 Оценка: ~{} CR\n💰 Баланс: {} CR{}",
+            who, name, rarity_badge(rar), price, bal, welcome
+        )
+    } else if kind == "junk" {
+        let cr = v.get("cr_gained").and_then(|x| x.as_i64()).unwrap_or(25);
+        format!(
+            "🥫 {} порылся в ящике и нашёл только ржавую гайку + {} CR.\n💰 Баланс: {} CR{}",
+            who, cr, bal, welcome
+        )
+    } else {
+        let cr = v.get("cr_gained").and_then(|x| x.as_i64()).unwrap_or(100);
+        format!(
+            "💰 {} открыл чат-дроп и забрал +{} CR!\n🏦 Баланс: {} CR{}",
+            who, cr, bal, welcome
+        )
+    };
+
+    let kb = InlineKeyboardMarkup::new(vec![vec![
+        InlineKeyboardButton::callback("🎁 Крутануть тоже", "chat:drop"),
+        InlineKeyboardButton::url("🎮 Инвентарь", "https://t.me/mercanteebot".parse().unwrap()),
+    ]]);
+
+    let _ = bot.send_message(chat_id, text).reply_markup(kb).send().await;
+    None
+}
+
+async fn cmd_duel(bot: Bot, msg: Message, args: &str, _client: Client) -> Result<(), teloxide::RequestError> {
+    let Some(challenger) = msg.from() else {
+        return Ok(());
+    };
+    let stake: i64 = args.trim().split_whitespace().next().and_then(|s| s.parse().ok()).unwrap_or(100);
+    if !(10..=100_000).contains(&stake) {
+        bot.send_message(msg.chat.id, "Ставка для дуэли должна быть от 10 до 100 000 CR.\nПример: `/duel 250`")
+            .send()
+            .await?;
+        return Ok(());
+    }
+
+    let c_tg = challenger.id.0 as i64;
+    let c_name = display_tg_user(challenger);
+
+    let (target_tg, text) = if let Some(reply) = msg.reply_to_message() {
+        if let Some(target) = reply.from() {
+            if target.is_bot {
+                bot.send_message(msg.chat.id, "Боты не ходят на дуэли — вызови живого игрока!").send().await?;
+                return Ok(());
+            }
+            if target.id == challenger.id {
+                bot.send_message(msg.chat.id, "Нельзя вызвать самого себя!").send().await?;
+                return Ok(());
+            }
+            let t_name = display_tg_user(target);
+            (
+                target.id.0 as i64,
+                format!("⚔️ {} вызывает {} на дуэль!\n💰 Ставка: {} CR\n\nНажми кнопку ниже, чтобы принять бой:", c_name, t_name, stake),
+            )
+        } else {
+            (0, format!("⚔️ {} бросает открытый вызов на дуэль!\n💰 Ставка: {} CR\n\nКто первый примет?", c_name, stake))
+        }
+    } else {
+        (0, format!("⚔️ {} бросает открытый вызов на дуэль!\n💰 Ставка: {} CR\n\nКто первый примет?", c_name, stake))
+    };
+
+    let kb = InlineKeyboardMarkup::new(vec![vec![
+        InlineKeyboardButton::callback(format!("⚔️ Принять ({} CR)", stake), format!("duel:{}:{}:{}", c_tg, target_tg, stake)),
+        InlineKeyboardButton::callback("❌ Отменить", format!("duel_cancel:{}", c_tg)),
+    ]]);
+    bot.send_message(msg.chat.id, text).reply_markup(kb).send().await?;
+    Ok(())
+}
+
+async fn cmd_steal(bot: Bot, msg: Message, client: Client) -> Result<(), teloxide::RequestError> {
+    let Some(thief) = msg.from() else {
+        return Ok(());
+    };
+    let Some(victim) = msg.reply_to_message().and_then(|r| r.from()) else {
+        bot.send_message(msg.chat.id, "🕵️ Ответь на сообщение игрока в чате командой `/steal`, чтобы попытаться стащить CR!")
+            .send()
+            .await?;
+        return Ok(());
+    };
+    if victim.is_bot {
+        bot.send_message(msg.chat.id, "У ботов нет карманов! Ответь на сообщение игрока.").send().await?;
+        return Ok(());
+    }
+    if victim.id == thief.id {
+        bot.send_message(msg.chat.id, "Переложить деньги из левого кармана в правый — так себе план.").send().await?;
+        return Ok(());
+    }
+
+    let url = format!("{}/chat/steal", api_base_url());
+    let resp = client
+        .post(&url)
+        .header("X-Service-Key", service_key())
+        .json(&json!({
+            "thief": tg_actor_json(thief),
+            "victim": tg_actor_json(victim),
+        }))
+        .send()
+        .await;
+
+    match resp {
+        Ok(r) if r.status().is_success() => {
+            let v: serde_json::Value = r.json().await.unwrap_or_default();
+            let thief_name = display_tg_user(thief);
+            let victim_name = display_tg_user(victim);
+            if !v.get("ok").and_then(|x| x.as_bool()).unwrap_or(false) {
+                let sec = v.get("cooldown_sec").and_then(|x| x.as_i64()).unwrap_or(60);
+                let mins = (sec + 59) / 60;
+                bot.send_message(msg.chat.id, format!("⏳ {}, за тобой ещё приглядывают! Следующая попытка через {} мин.", thief_name, mins))
+                    .send()
+                    .await?;
+                return Ok(());
+            }
+            let success = v.get("success").and_then(|x| x.as_bool()).unwrap_or(false);
+            let amount = v.get("amount").and_then(|x| x.as_i64()).unwrap_or(0);
+            let thief_bal = v.get("thief_balance").and_then(|x| x.as_i64()).unwrap_or(0);
+            let text = if success {
+                format!("🥷 {} незаметно вытащил {} CR у {}!\n💰 Баланс воришки: {} CR", thief_name, amount, victim_name, thief_bal)
+            } else {
+                format!("🚨 {} спалился при попытке обчистить {} и заплатил штраф {} CR!\n💰 Баланс: {} CR", thief_name, victim_name, amount, thief_bal)
+            };
+            bot.send_message(msg.chat.id, text).send().await?;
+        }
+        Ok(r) => {
+            let err_json: serde_json::Value = r.json().await.unwrap_or_default();
+            let msg_err = err_json.get("error").and_then(|x| x.as_str()).unwrap_or("не удалось провернуть кражу");
+            bot.send_message(msg.chat.id, format!("❌ {}", msg_err)).send().await?;
+        }
+        Err(_) => {
+            bot.send_message(msg.chat.id, "Сервер временно недоступен.").send().await?;
+        }
+    }
+    Ok(())
+}
+
+async fn cmd_flex(bot: Bot, msg: Message, client: Client) -> Result<(), teloxide::RequestError> {
+    let Some(user) = msg.from() else {
+        return Ok(());
+    };
+    let url = format!("{}/chat/flex", api_base_url());
+    let resp = client
+        .post(&url)
+        .header("X-Service-Key", service_key())
+        .json(&tg_actor_json(user))
+        .send()
+        .await;
+
+    if let Ok(r) = resp {
+        if r.status().is_success() {
+            let v: serde_json::Value = r.json().await.unwrap_or_default();
+            let who = display_tg_user(user);
+            let prem = if v.get("is_premium").and_then(|x| x.as_bool()).unwrap_or(false) { " 👑" } else { "" };
+            let bal = v.get("balance").and_then(|x| x.as_i64()).unwrap_or(0);
+            let lvl = v.get("level").and_then(|x| x.as_i64()).unwrap_or(1);
+            let rep = v.get("rep").and_then(|x| x.as_i64()).unwrap_or(0);
+            let count = v.get("items_count").and_then(|x| x.as_i64()).unwrap_or(0);
+            let item_line = match (
+                v.get("top_item_name").and_then(|x| x.as_str()),
+                v.get("top_item_rarity").and_then(|x| x.as_str()),
+            ) {
+                (Some(n), Some(rar)) => {
+                    let price = v.get("top_item_price").and_then(|x| x.as_i64()).unwrap_or(0);
+                    format!("\n💎 Лучший предмет: {} ({}, ~{} CR)", n, rarity_badge(rar), price)
+                }
+                _ => "\n📦 Предметов пока нет — нажми /drop!".to_string(),
+            };
+            let text = format!(
+                "😎 Флекс игрока {}{}\n\n💰 Баланс: {} CR\n⭐ Уровень: {} · 🤝 Реп: {}\n🎒 Предметов в сумке: {}{}",
+                who, prem, bal, lvl, rep, count, item_line
+            );
+            let kb = InlineKeyboardMarkup::new(vec![vec![
+                InlineKeyboardButton::callback("🎁 Чат-дроп", "chat:drop"),
+                InlineKeyboardButton::url("🎮 Открыть MERCANT", "https://t.me/mercanteebot".parse().unwrap()),
+            ]]);
+            bot.send_message(msg.chat.id, text).reply_markup(kb).send().await?;
+            return Ok(());
+        }
+    }
+    bot.send_message(msg.chat.id, "Не удалось загрузить карточку игрока.").send().await?;
+    Ok(())
+}
+
+/// Обработчик инлайн-кнопки пакета: отправляем счёт и игровые кнопки в чатах.
 async fn handle_topup_callback(
     bot: Bot,
     q: CallbackQuery,
-    _client: Client,
+    client: Client,
 ) -> Result<(), teloxide::RequestError> {
     if let Some(data) = &q.data {
         let parts: Vec<&str> = data.split(':').collect();
+        if data == "chat:drop" {
+            if let Some(m) = &q.message {
+                let alert = run_chat_drop(&bot, m.chat.id, &q.from, &client, true).await;
+                answer_cb_alert(&client, &q.id, alert.as_deref()).await;
+                return Ok(());
+            }
+        }
+        if parts.len() == 2 && parts[0] == "duel_cancel" {
+            let c_tg: i64 = parts[1].parse().unwrap_or(0);
+            if q.from.id.0 as i64 != c_tg {
+                answer_cb_alert(&client, &q.id, Some("Отменить вызов может только создатель дуэли.")).await;
+                return Ok(());
+            }
+            if let Some(m) = &q.message {
+                let _ = bot.edit_message_text(m.chat.id, m.id, "❌ Дуэль отменена.").send().await;
+            }
+            answer_cb_alert(&client, &q.id, None).await;
+            return Ok(());
+        }
+        if parts.len() == 4 && parts[0] == "duel" {
+            let c_tg: i64 = parts[1].parse().unwrap_or(0);
+            let t_tg: i64 = parts[2].parse().unwrap_or(0);
+            let stake: i64 = parts[3].parse().unwrap_or(0);
+            let clicker_tg = q.from.id.0 as i64;
+            if clicker_tg == c_tg {
+                answer_cb_alert(&client, &q.id, Some("Нельзя принять собственный вызов!")).await;
+                return Ok(());
+            }
+            if t_tg != 0 && clicker_tg != t_tg {
+                answer_cb_alert(&client, &q.id, Some("Этот вызов адресован другому игроку.")).await;
+                return Ok(());
+            }
+            let url = format!("{}/chat/duel", api_base_url());
+            let resp = client
+                .post(&url)
+                .header("X-Service-Key", service_key())
+                .json(&json!({
+                    "challenger": { "telegram_id": c_tg, "username": null, "first_name": null },
+                    "opponent": tg_actor_json(&q.from),
+                    "stake": stake,
+                }))
+                .send()
+                .await;
+
+            match resp {
+                Ok(r) if r.status().is_success() => {
+                    let v: serde_json::Value = r.json().await.unwrap_or_default();
+                    let w_tg = v.get("winner_tg").and_then(|x| x.as_i64()).unwrap_or(0);
+                    let w_bal = v.get("winner_balance").and_then(|x| x.as_i64()).unwrap_or(0);
+                    let o_name = display_tg_user(&q.from);
+                    let winner_label = if w_tg == clicker_tg {
+                        format!("{} (принял вызов)", o_name)
+                    } else {
+                        "Вызывающий игрок".to_string()
+                    };
+                    if let Some(m) = &q.message {
+                        let res_text = format!(
+                            "💥 Дуэль на {} CR завершена!\n\n🏆 Победитель: {} (+{} CR)\n💰 Баланс победителя: {} CR",
+                            stake, winner_label, stake, w_bal
+                        );
+                        let kb = InlineKeyboardMarkup::new(vec![vec![
+                            InlineKeyboardButton::callback(format!("⚔️ Реванш ({} CR)", stake), format!("duel:{}:{}:{}", clicker_tg, c_tg, stake)),
+                            InlineKeyboardButton::callback("🎁 Чат-дроп", "chat:drop"),
+                        ]]);
+                        let _ = bot.edit_message_text(m.chat.id, m.id, res_text).reply_markup(kb).send().await;
+                    }
+                    answer_cb_alert(&client, &q.id, None).await;
+                    return Ok(());
+                }
+                Ok(r) => {
+                    let err_json: serde_json::Value = r.json().await.unwrap_or_default();
+                    let msg_err = err_json.get("error").and_then(|x| x.as_str()).unwrap_or("не удалось провести дуэль");
+                    answer_cb_alert(&client, &q.id, Some(msg_err)).await;
+                    return Ok(());
+                }
+                Err(_) => {
+                    answer_cb_alert(&client, &q.id, Some("Сервер временно недоступен.")).await;
+                    return Ok(());
+                }
+            }
+        }
         if (parts.len() == 3 || parts.len() == 4) && parts[0] == "topup" {
             let stars: i64 = parts[1].parse().unwrap_or(0);
             let cr: i64 = parts[2].parse().unwrap_or(0);
@@ -998,9 +1357,13 @@ async fn message_handler(bot: Bot, msg: Message, client: Client) -> Result<(), t
             )]]);
             bot.send_message(
                 msg.chat.id,
-                "👋 Привет, чат! Я бот игры **MERCANT** — барахолка, кейсы, контракты ГО, мини-игры и кланы.\n\n\
-                 • Пиши `@mercanteebot` в любом чате, чтобы поделиться профилем или топом.\n\
-                 • Команда `/top` покажет рейтинг игроков прямо здесь.",
+                "👋 Привет, чат! Я бот игры **MERCANT** — барахолка, кейсы, дуэли и контракты ГО.\n\n\
+                 Можно играть прямо здесь, не выходя из беседы:\n\
+                 • `/drop` — крутануть бесплатный чат-дроп (раз в 30 мин)\n\
+                 • `/duel 100` — вызвать любого (или ответом друга) на дуэль на CR\n\
+                 • `/steal` — ответом на сообщение попытаться стащить CR\n\
+                 • `/flex` — похвастаться своим лучшим предметом и балансом\n\
+                 • `/top` — таблица лидеров · `@mercanteebot` — поделиться профилем",
             )
             .reply_markup(kb)
             .send()
@@ -1014,6 +1377,14 @@ async fn message_handler(bot: Bot, msg: Message, client: Client) -> Result<(), t
         if let Some((cmd, args)) = parse_command(text.as_str()) {
             match cmd {
                 "start" => cmd_start(bot, msg, args, client.clone()).await?,
+                "drop" => {
+                    if let Some(u) = msg.from() {
+                        run_chat_drop(&bot, msg.chat.id, u, &client, false).await;
+                    }
+                }
+                "duel" => cmd_duel(bot, msg, args, client.clone()).await?,
+                "steal" => cmd_steal(bot, msg, client.clone()).await?,
+                "flex" => cmd_flex(bot, msg, client.clone()).await?,
                 "balance" => cmd_balance(bot, msg, client.clone()).await?,
                 "inventory" => cmd_inventory(bot, msg, client).await?,
                 "market" => cmd_market(bot, msg).await?,

@@ -21,6 +21,7 @@ use crate::services::rewards;
 use crate::services::quests;
 use crate::services::bugreports;
 use crate::services::casino;
+use crate::services::chat_games;
 use crate::services::games;
 use crate::services::trades;
 use crate::services::profile;
@@ -189,6 +190,10 @@ pub fn routes() -> Router<AppState> {
         .route("/premium/activate-by-telegram", post(premium::activate_by_telegram_handler))
         .route("/premium/status", get(premium::status_handler))
         .route("/support/invoice", post(premium::create_support_invoice_handler))
+        .route("/chat/drop", post(chat_games::chat_drop_handler))
+        .route("/chat/duel", post(chat_games::chat_duel_handler))
+        .route("/chat/steal", post(chat_games::chat_steal_handler))
+        .route("/chat/flex", post(chat_games::chat_flex_handler))
         .route("/players", get(profile::search_players_handler))
         .route("/players/:username", get(profile::player_profile_handler))
         .route("/inventory/smelt", post(items::smelt_duplicates_handler))
