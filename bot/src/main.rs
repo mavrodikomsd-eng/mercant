@@ -1,7 +1,17 @@
 use reqwest::Client;
 use serde::Deserialize;
 use serde_json::json;
+use std::collections::HashSet;
 use std::env;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, OnceLock};
+
+static CLAIMED_DUELS: OnceLock<Mutex<HashSet<(i64, i32, u64)>>> = OnceLock::new();
+static NEXT_DUEL_SEQ: AtomicU64 = AtomicU64::new(1);
+
+fn duel_registry() -> &'static Mutex<HashSet<(i64, i32, u64)>> {
+    CLAIMED_DUELS.get_or_init(|| Mutex::new(HashSet::new()))
+}
 use teloxide::dispatching::UpdateHandler;
 use teloxide::prelude::*;
 use teloxide::types::{CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, InlineQuery, PreCheckoutQuery, SuccessfulPayment};
@@ -676,15 +686,19 @@ async fn handle_topup_callback(
                 return Ok(());
             }
             if let Some(m) = &q.message {
+                if let Ok(mut set) = duel_registry().lock() {
+                    set.insert((m.chat.id.0, m.id, 0));
+                }
                 let _ = bot.edit_message_text(m.chat.id, m.id, "❌ Дуэль отменена.").send().await;
             }
             answer_cb_alert(&client, &q.id, None).await;
             return Ok(());
         }
-        if parts.len() == 4 && parts[0] == "duel" {
+        if (parts.len() == 4 || parts.len() == 5) && parts[0] == "duel" {
             let c_tg: i64 = parts[1].parse().unwrap_or(0);
             let t_tg: i64 = parts[2].parse().unwrap_or(0);
             let stake: i64 = parts[3].parse().unwrap_or(0);
+            let seq: u64 = parts.get(4).and_then(|s| s.parse().ok()).unwrap_or(0);
             let clicker_tg = q.from.id.0 as i64;
             if clicker_tg == c_tg {
                 answer_cb_alert(&client, &q.id, Some("Нельзя принять собственный вызов!")).await;
@@ -693,6 +707,14 @@ async fn handle_topup_callback(
             if t_tg != 0 && clicker_tg != t_tg {
                 answer_cb_alert(&client, &q.id, Some("Этот вызов адресован другому игроку.")).await;
                 return Ok(());
+            }
+            let claim_key = q.message.as_ref().map(|m| (m.chat.id.0, m.id, seq));
+            if let Some(k) = claim_key {
+                let inserted = duel_registry().lock().map(|mut s| s.insert(k)).unwrap_or(true);
+                if !inserted {
+                    answer_cb_alert(&client, &q.id, Some("Эта дуэль уже принята или завершена!")).await;
+                    return Ok(());
+                }
             }
             let url = format!("{}/chat/duel", api_base_url());
             let resp = client
@@ -718,12 +740,13 @@ async fn handle_topup_callback(
                         "Вызывающий игрок".to_string()
                     };
                     if let Some(m) = &q.message {
+                        let next_seq = NEXT_DUEL_SEQ.fetch_add(1, Ordering::Relaxed);
                         let res_text = format!(
                             "💥 Дуэль на {} CR завершена!\n\n🏆 Победитель: {} (+{} CR)\n💰 Баланс победителя: {} CR",
                             stake, winner_label, stake, w_bal
                         );
                         let kb = InlineKeyboardMarkup::new(vec![vec![
-                            InlineKeyboardButton::callback(format!("⚔️ Реванш ({} CR)", stake), format!("duel:{}:{}:{}", clicker_tg, c_tg, stake)),
+                            InlineKeyboardButton::callback(format!("⚔️ Реванш ({} CR)", stake), format!("duel:{}:{}:{}:{}", clicker_tg, c_tg, stake, next_seq)),
                             InlineKeyboardButton::callback("🎁 Чат-дроп", "chat:drop"),
                         ]]);
                         let _ = bot.edit_message_text(m.chat.id, m.id, res_text).reply_markup(kb).send().await;
@@ -732,12 +755,22 @@ async fn handle_topup_callback(
                     return Ok(());
                 }
                 Ok(r) => {
+                    if let Some(k) = claim_key {
+                        if let Ok(mut s) = duel_registry().lock() {
+                            s.remove(&k);
+                        }
+                    }
                     let err_json: serde_json::Value = r.json().await.unwrap_or_default();
                     let msg_err = err_json.get("error").and_then(|x| x.as_str()).unwrap_or("не удалось провести дуэль");
                     answer_cb_alert(&client, &q.id, Some(msg_err)).await;
                     return Ok(());
                 }
                 Err(_) => {
+                    if let Some(k) = claim_key {
+                        if let Ok(mut s) = duel_registry().lock() {
+                            s.remove(&k);
+                        }
+                    }
                     answer_cb_alert(&client, &q.id, Some("Сервер временно недоступен.")).await;
                     return Ok(());
                 }

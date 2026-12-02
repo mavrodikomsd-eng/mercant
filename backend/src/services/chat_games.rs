@@ -123,7 +123,7 @@ pub struct ChatDropResult {
     pub balance: i64,
 }
 
-/// POST /chat/drop — бесплатный чат-дроп (КД 30 минут).
+/// POST /chat/drop — бесплатный чат-дроп (КД 30 минут, атомарно с FOR UPDATE).
 pub async fn chat_drop_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -132,23 +132,25 @@ pub async fn chat_drop_handler(
     require_service_key(&headers)?;
     let (user_id, is_new) = ensure_tg_user(&state, &req).await?;
 
+    let mut tx = state.db.begin().await.map_err(AppError::Database)?;
+    let bal: i64 = sqlx::query_scalar("SELECT cr FROM balances WHERE user_id = $1 FOR UPDATE")
+        .bind(user_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(AppError::Database)?;
+
     let rem: Option<(i64,)> = sqlx::query_as(
         "SELECT GREATEST(0, EXTRACT(EPOCH FROM (created_at + interval '30 minutes' - now()))::BIGINT) \
          FROM transactions WHERE user_id = $1 AND reference_type = 'chat_drop' AND created_at > now() - interval '30 minutes' \
          ORDER BY created_at DESC LIMIT 1",
     )
     .bind(user_id)
-    .fetch_optional(&state.db)
+    .fetch_optional(&mut *tx)
     .await
     .map_err(AppError::Database)?;
 
     if let Some((sec,)) = rem {
         if sec > 0 {
-            let bal: i64 = sqlx::query_scalar("SELECT cr FROM balances WHERE user_id = $1")
-                .bind(user_id)
-                .fetch_one(&state.db)
-                .await
-                .map_err(AppError::Database)?;
             return Ok(Json(ChatDropResult {
                 ok: false,
                 cooldown_sec: sec,
@@ -180,7 +182,7 @@ pub async fn chat_drop_handler(
             "SELECT id, name, rarity, base_price FROM items WHERE is_active = true AND rarity = $1 ORDER BY random() LIMIT 1",
         )
         .bind(rarity)
-        .fetch_optional(&state.db)
+        .fetch_optional(&mut *tx)
         .await
         .map_err(AppError::Database)?;
 
@@ -190,15 +192,9 @@ pub async fn chat_drop_handler(
             )
             .bind(item_id)
             .bind(user_id)
-            .execute(&state.db)
+            .execute(&mut *tx)
             .await
             .map_err(AppError::Database)?;
-
-            let bal: i64 = sqlx::query_scalar("SELECT cr FROM balances WHERE user_id = $1")
-                .bind(user_id)
-                .fetch_one(&state.db)
-                .await
-                .map_err(AppError::Database)?;
 
             sqlx::query(
                 "INSERT INTO transactions (id, user_id, type, amount, balance_after, idempotency_key, reference_type, description) \
@@ -208,9 +204,11 @@ pub async fn chat_drop_handler(
             .bind(bal)
             .bind(Uuid::new_v4())
             .bind(format!("Чат-дроп: {}", name))
-            .execute(&state.db)
+            .execute(&mut *tx)
             .await
             .map_err(AppError::Database)?;
+
+            tx.commit().await.map_err(AppError::Database)?;
 
             return Ok(Json(ChatDropResult {
                 ok: true,
@@ -233,18 +231,29 @@ pub async fn chat_drop_handler(
         25
     };
 
-    let res = credit_balance(
-        &state,
-        CreditRequest {
-            user_id,
-            amount: cr_gained,
-            description: format!("Чат-дроп: +{} CR", cr_gained),
-            idempotency_key: Some(Uuid::new_v4()),
-            reference_type: Some("chat_drop".to_string()),
-            reference_id: None,
-        },
+    let new_bal: i64 = sqlx::query_scalar(
+        "UPDATE balances SET cr = cr + $2, updated_at = now() WHERE user_id = $1 RETURNING cr",
     )
-    .await?;
+    .bind(user_id)
+    .bind(cr_gained)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(AppError::Database)?;
+
+    sqlx::query(
+        "INSERT INTO transactions (id, user_id, type, amount, balance_after, idempotency_key, reference_type, description) \
+         VALUES (gen_random_uuid(), $1, 'reward', $2, $3, $4, 'chat_drop', $5)",
+    )
+    .bind(user_id)
+    .bind(cr_gained)
+    .bind(new_bal)
+    .bind(Uuid::new_v4())
+    .bind(format!("Чат-дроп: +{} CR", cr_gained))
+    .execute(&mut *tx)
+    .await
+    .map_err(AppError::Database)?;
+
+    tx.commit().await.map_err(AppError::Database)?;
 
     Ok(Json(ChatDropResult {
         ok: true,
@@ -255,7 +264,7 @@ pub async fn chat_drop_handler(
         item_rarity: None,
         item_price: 0,
         cr_gained,
-        balance: res.cr,
+        balance: new_bal,
     }))
 }
 
@@ -410,13 +419,28 @@ pub async fn chat_steal_handler(
     let (thief_id, _) = ensure_tg_user(&state, &req.thief).await?;
     let (victim_id, _) = ensure_tg_user(&state, &req.victim).await?;
 
+    let (first, second) = if thief_id < victim_id {
+        (thief_id, victim_id)
+    } else {
+        (victim_id, thief_id)
+    };
+    let mut tx = state.db.begin().await.map_err(AppError::Database)?;
+    let rows: Vec<(Uuid, i64)> = sqlx::query_as(
+        "SELECT user_id, cr FROM balances WHERE user_id IN ($1, $2) ORDER BY user_id FOR UPDATE",
+    )
+    .bind(first)
+    .bind(second)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(AppError::Database)?;
+
     let rem: Option<(i64,)> = sqlx::query_as(
         "SELECT GREATEST(0, EXTRACT(EPOCH FROM (created_at + interval '20 minutes' - now()))::BIGINT) \
          FROM transactions WHERE user_id = $1 AND reference_type = 'chat_steal' AND created_at > now() - interval '20 minutes' \
          ORDER BY created_at DESC LIMIT 1",
     )
     .bind(thief_id)
-    .fetch_optional(&state.db)
+    .fetch_optional(&mut *tx)
     .await
     .map_err(AppError::Database)?;
 
@@ -432,21 +456,6 @@ pub async fn chat_steal_handler(
             }));
         }
     }
-
-    let (first, second) = if thief_id < victim_id {
-        (thief_id, victim_id)
-    } else {
-        (victim_id, thief_id)
-    };
-    let mut tx = state.db.begin().await.map_err(AppError::Database)?;
-    let rows: Vec<(Uuid, i64)> = sqlx::query_as(
-        "SELECT user_id, cr FROM balances WHERE user_id IN ($1, $2) ORDER BY user_id FOR UPDATE",
-    )
-    .bind(first)
-    .bind(second)
-    .fetch_all(&mut *tx)
-    .await
-    .map_err(AppError::Database)?;
 
     let thief_cr = rows.iter().find(|(id, _)| *id == thief_id).map(|(_, b)| *b).unwrap_or(0);
     let victim_cr = rows.iter().find(|(id, _)| *id == victim_id).map(|(_, b)| *b).unwrap_or(0);
